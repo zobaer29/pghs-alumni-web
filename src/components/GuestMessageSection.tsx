@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { CheckCircle, Mail, Send, Sparkles } from "lucide-react";
-import { apiUrl } from "@/lib/api";
+import { apiFetch, apiUrl, apiError, parseJsonResponse } from "@/lib/api";
 
 export const GuestMessageSection: React.FC = () => {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
@@ -10,19 +10,36 @@ export const GuestMessageSection: React.FC = () => {
     "idle",
   );
 
+  const [errorMessage, setErrorMessage] = useState("");
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (status === "sending") return;
     setStatus("sending");
+    setErrorMessage("");
     try {
-      const response = await fetch(apiUrl("/api/guest-messages"), {
+      const response = await apiFetch(apiUrl("/api/guest-messages"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (!response.ok) throw new Error("Message submission failed");
+      if (!response.ok) {
+        const data = await parseJsonResponse<{
+          message?: unknown;
+          error?: string;
+        }>(response);
+        throw new Error(
+          apiError(data, "Could not send your message. Please try again."),
+        );
+      }
       setForm({ name: "", email: "", message: "" });
       setStatus("sent");
-    } catch {
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error && error.name !== "TypeError"
+          ? error.message
+          : "Could not reach the server. Please check your connection and try again.",
+      );
       setStatus("error");
     }
   };
@@ -109,7 +126,7 @@ export const GuestMessageSection: React.FC = () => {
               {status === "sent"
                 ? "Message received. Our admin team will respond to your email soon."
                 : status === "error"
-                  ? "Could not send your message. Please check your connection and try again."
+                  ? errorMessage
                   : "All communications are kept strictly confidential."}
             </p>
             <button

@@ -51,11 +51,13 @@ export const FeedSection: React.FC<FeedSectionProps> = ({
 
   const memberId = currentUser?.id;
   const currentUserId = currentUser?.id ?? currentUser?.userId;
-  const isAdmin = String(currentUser?.role || "").toUpperCase() === "ADMIN";
-  const canManagePost = (post: Post) =>
-    isAdmin ||
-    String(currentUserId || "") ===
-      String(post.authorId ?? post.author?.id ?? "");
+  const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(
+    String(currentUser?.role || "").toUpperCase(),
+  );
+  const canEditPost = (post: Post) =>
+    Boolean(currentUserId) &&
+    String(currentUserId) === String(post.authorId ?? post.author?.id ?? "");
+  const canDeletePost = (post: Post) => isAdmin || canEditPost(post);
 
   const requestRef = useRef<AbortController | null>(null);
   const fetchPosts = useCallback(
@@ -124,6 +126,7 @@ export const FeedSection: React.FC<FeedSectionProps> = ({
   }, [fetchPosts]);
 
   const handleEditPost = (post: Post) => {
+    if (!canEditPost(post)) return;
     setEditingPostId(post.id);
     setEditingContent(post.content);
   };
@@ -213,9 +216,7 @@ export const FeedSection: React.FC<FeedSectionProps> = ({
 
       if (res.ok) {
         if (data.autoApproved) {
-          setNoticeMessage(
-            "Your post has been published directly (Verified Alumni Auto-Approved)!",
-          );
+          setNoticeMessage("Your post has been published.");
           fetchPosts();
         } else {
           setNoticeMessage(
@@ -288,10 +289,10 @@ export const FeedSection: React.FC<FeedSectionProps> = ({
                   : "Join Member Feed"}
               </h3>
               <p className="text-xs text-slate-400">
-                {currentUser?.profile?.verifiedAlumni ? (
+                {isAdmin ? (
                   <span className="text-emerald-400 font-medium inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Verified Alumni
-                    (Auto-Approve Active)
+                    <ShieldCheck className="w-3.5 h-3.5" /> Admin · Posts
+                    publish directly
                   </span>
                 ) : currentUser ? (
                   "New posts will be published after admin review"
@@ -465,15 +466,17 @@ export const FeedSection: React.FC<FeedSectionProps> = ({
                         minute: "2-digit",
                       })}
                     </span>
-                    {canManagePost(post) && (
+                    {canDeletePost(post) && (
                       <>
-                        <button
-                          onClick={() => handleEditPost(post)}
-                          className="p-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-white transition-all"
-                          title="Edit post"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
+                        {canEditPost(post) && (
+                          <button
+                            onClick={() => handleEditPost(post)}
+                            className="p-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-white transition-all"
+                            title="Edit post"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           onClick={() => handleDeletePost(post.id)}
                           className="p-1 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-400 hover:text-rose-200 hover:bg-rose-900/60 transition-all"

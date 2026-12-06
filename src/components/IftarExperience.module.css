@@ -1,0 +1,504 @@
+.page {
+  background: #f7f2e8;
+  color: #243d35;
+}
+.heroSection {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 80% 30%,
+    #254b3e 0%,
+    #122f29 48%,
+    #102822 100%
+  );
+  color: #f8f1e2;
+  padding: 65px 0 35px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 70px;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #c8bd8b;
+  font-size: 9px;
+  letter-spacing: 0.17em;
+  font-weight: 600;
+}
+.eyebrow > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d0bd7d;
+}
+.intro h1 {
+  font-size: clamp(42px, 5.6vw, 77px);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  margin-top: 25px;
+}
+.intro h1 em {
+  color: #d4c38e;
+}
+.bangla {
+  font-size: 16px;
+  color: #c9c9b4;
+  margin-top: 24px;
+  line-height: 1.8;
+}
+.copy {
+  color: #aebeb1;
+  font-size: 13px;
+  max-width: 425px;
+  line-height: 1.95;
+  margin-top: 15px;
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 14px 22px;
+  background: #d9c991;
+  color: #173a2d;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 30px;
+  margin-top: 28px;
+  transition: background 200ms;
+}
+.cta:hover {
+  background: #eadfb9;
+}
+.cta:focus-visible {
+  outline: 2px solid #eadfb9;
+  outline-offset: 5px;
+}
+.heroNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  color: #95ab99;
+  font-size: 9px;
+  line-height: 1.8;
+}
+.art {
+  position: relative;
+  padding: 5px 25px 30px;
+  max-width: 410px;
+  width: 100%;
+  margin: 0 auto;
+}
+.arch {
+  position: relative;
+  height: 415px;
+  border: 1px solid #c9b77c55;
+  border-radius: 180px 180px 8px 8px;
+  background: linear-gradient(180deg, #142f29, #2e5140);
+  box-shadow:
+    0 0 0 12px #c9b77c05,
+    0 0 0 13px #c9b77c15;
+  overflow: hidden;
+}
+.innerArch {
+  position: absolute;
+  inset: 13px;
+  border: 1px solid #c9b77c25;
+  border-radius: 170px 170px 3px 3px;
+}
+.moon {
+  position: absolute;
+  width: 86px;
+  height: 86px;
+  top: 65px;
+  left: calc(50% - 43px);
+  border-radius: 50%;
+  box-shadow: -16px 9px 0 1px #d6c38a;
+  transform: rotate(-25deg);
+}
+.starOne {
+  position: absolute;
+  top: 71px;
+  right: 65px;
+  color: #d6c38a;
+}
+.starTwo {
+  position: absolute;
+  top: 165px;
+  left: 60px;
+  color: #d6c38a;
+}
+.lantern {
+  position: absolute;
+  top: 0;
+  right: 48px;
+  width: 34px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.lantern > span:first-child {
+  width: 1px;
+  height: 132px;
+  background: #c9b77c80;
+}
+.lantern > div {
+  position: relative;
+  width: 34px;
+  height: 52px;
+  border: 1px solid #d6c38a;
+  border-radius: 10px 10px 15px 15px;
+  background: linear-gradient(90deg, #b8914430, #e9c26060, #b8914430);
+  box-shadow: 0 0 40px #e9c26020;
+  display: flex;
+  justify-content: space-evenly;
+}
+.lantern i {
+  height: 100%;
+  width: 1px;
+  background: #d6c38a70;
+}
+.lantern > span:last-child {
+  height: 12px;
+  width: 1px;
+  background: #d6c38a;
+}
+.artWord {
+  position: absolute;
+  top: 218px;
+  width: 100%;
+  text-align: center;
+  font-size: 75px;
+  line-height: 1;
+  color: #f3e8c5;
+  font-style: italic;
+}
+.artWord > span {
+  display: block;
+  font-style: normal;
+  font-family: sans-serif;
+  font-size: 8px;
+  letter-spacing: 0.3em;
+  margin-top: 20px;
+  color: #c3bd99;
+}
+.horizon {
+  position: absolute;
+  height: 120px;
+  left: -25%;
+  right: -25%;
+  bottom: -90px;
+  border: 1px solid #c9b77c50;
+  border-radius: 50%;
+  box-shadow:
+    0 -12px 0 #c9b77c08,
+    0 -24px 0 #c9b77c05;
+}
+.artCaption {
+  display: block;
+  margin-top: 28px;
+  text-align: center;
+  color: #a6b59b;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+.community {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid #dddcc9;
+  padding-top: 35px;
+  padding-bottom: 35px;
+  gap: 45px;
+}
+.community > div + div {
+  border-left: 1px solid #dddcc9;
+  padding-left: 35px;
+}
+.communityTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #9a8553;
+}
+.communityTop span {
+  color: #a6ab96;
+  font-size: 10px;
+}
+.community h2 {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin-top: 18px;
+}
+.community p {
+  color: #7b826f;
+  font-size: 12px;
+  line-height: 1.9;
+  margin-top: 10px;
+}
+.post {
+  overflow: hidden;
+  border: 1px solid #dddcc9;
+  border-radius: 20px;
+  background: #fcfaf4;
+  box-shadow: 0 10px 35px #203c3005;
+}
+.post > img {
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+}
+@media (max-width: 900px) {
+  .hero {
+    gap: 35px;
+  }
+  .arch {
+    height: 370px;
+  }
+  .artWord {
+    top: 205px;
+    font-size: 66px;
+  }
+  .starOne {
+    right: 40px;
+  }
+  .community {
+    gap: 20px;
+  }
+  .community > div + div {
+    padding-left: 20px;
+  }
+}
+@media (max-width: 640px) {
+  .heroSection {
+    padding-top: 45px;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+  .intro h1 {
+    font-size: 48px;
+  }
+  .art {
+    max-width: 310px;
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+  .arch {
+    height: 340px;
+  }
+  .artWord {
+    top: 190px;
+    font-size: 60px;
+  }
+  .moon {
+    top: 55px;
+    width: 70px;
+    height: 70px;
+    left: calc(50% - 35px);
+  }
+  .lantern {
+    right: 38px;
+  }
+  .lantern > span:first-child {
+    height: 100px;
+  }
+  .community {
+    grid-template-columns: 1fr;
+    padding-top: 25px;
+    padding-bottom: 25px;
+    gap: 20px;
+  }
+  .community > div + div {
+    padding: 20px 0 0;
+    border-left: 0;
+    border-top: 1px solid #dddcc9;
+  }
+  .communityTop {
+    justify-content: flex-start;
+    gap: 15px;
+  }
+  .community h2 {
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta {
+    transition: none;
+  }
+}
+
+/* The archive stays full width so year labels, stories and albums share one rhythm. */
+.yearHeading {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 28px;
+  background: #ede8d9;
+  border-bottom: 1px solid #dddcc9;
+}
+.yearHeading span:first-child {
+  font-size: 48px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.yearHeading span:last-child {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: #747960;
+}
+.postBody {
+  padding: clamp(22px, 4vw, 44px);
+}
+.story {
+  margin-top: 24px;
+  border-top: 1px solid #e3dfd1;
+  padding-top: 20px;
+}
+.story summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: #6e765e;
+}
+.storyCopy {
+  max-width: 680px;
+  font-size: 14px;
+  line-height: 1.95;
+  color: #64705f;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.storyCopy p {
+  margin-bottom: 16px;
+}
+.album {
+  margin-top: 32px;
+}
+.albumHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.albumHeading h4 {
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+.albumHeading p {
+  color: #747960;
+  font-size: 11px;
+}
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.photoGrid figure {
+  min-width: 0;
+}
+.photoGrid button {
+  width: 100%;
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e5e1d3;
+  cursor: zoom-in;
+}
+.photoGrid img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  transition: transform 250ms;
+}
+.photoGrid button:hover img {
+  transform: scale(1.035);
+}
+.photoGrid button:focus-visible {
+  outline: 3px solid #9a8553;
+  outline-offset: 3px;
+}
+.photoGrid figure:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.photoGrid figure:first-child img {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 100%;
+}
+.photoGrid figure:first-child button {
+  height: 100%;
+}
+.photoGrid figcaption {
+  font-size: 11px;
+  color: #68715e;
+  padding-top: 8px;
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(1100px, 94vw);
+  max-height: 94dvh;
+  padding: 18px;
+  border: 1px solid #ffffff25;
+  border-radius: 16px;
+  background: #102822;
+  color: #f7f2e8;
+}
+.lightbox::backdrop {
+  background: #061811ed;
+}
+.lightbox img {
+  width: 100%;
+  height: min(70dvh, 750px);
+  object-fit: contain;
+}
+.lightboxBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  font-size: 12px;
+}
+.lightboxBar button {
+  padding: 10px 14px;
+  border: 1px solid #ffffff40;
+  border-radius: 30px;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .yearHeading {
+    padding: 20px 22px;
+  }
+  .photoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .photoGrid figure:first-child {
+    grid-column: span 2;
+    grid-row: auto;
+  }
+  .photoGrid figure:first-child img {
+    aspect-ratio: 4/3;
+    height: auto;
+  }
+  .albumHeading {
+    align-items: start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photoGrid img {
+    transition: none;
+  }
+}

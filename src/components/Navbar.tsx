@@ -54,7 +54,7 @@ export function Navbar({
       hasLiveDot: true,
     },
     { id: "feed", label: "Community Feed", mobileIcon: MessageSquareQuote },
-    ...(currentUser?.role === "ADMIN"
+    ...(["ADMIN", "SUPER_ADMIN"].includes(currentUser?.role || "")
       ? [
           {
             id: "moderation",
@@ -329,7 +329,9 @@ export function Navbar({
                           ? `SSC Batch ${userBatchYear}`
                           : "PGHS Alumni"}
                       </span>
-                      {currentUser.role === "ADMIN" && (
+                      {["ADMIN", "SUPER_ADMIN"].includes(
+                        currentUser.role || "",
+                      ) && (
                         <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded border border-amber-500/30 uppercase font-extrabold">
                           Admin
                         </span>

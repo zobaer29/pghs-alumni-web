@@ -1,5 +1,6 @@
 "use client";
 
+import { BatchYearSelect } from "./BatchYearSelect";
 import type { AuthResponse } from "@/lib/models";
 import React, { useState } from "react";
 import { X, Lock, Mail, User as UserIcon, GraduationCap } from "lucide-react";
@@ -108,7 +109,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 sm:p-8 relative shadow-2xl">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto w-full p-6 sm:p-8 relative shadow-2xl">
         {/* Close button */}
         <button
           onClick={onClose}
@@ -167,24 +168,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    SSC Batch Year *
-                  </label>
-                  <select
-                    value={batchYear}
-                    onChange={(e) => setBatchYear(Number(e.target.value))}
-                    className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-                  >
-                    {Array.from({ length: 60 }, (_, i) => 2025 - i).map(
-                      (yr) => (
-                        <option key={yr} value={yr}>
-                          Batch {yr}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </div>
+                <BatchYearSelect value={batchYear} onChange={setBatchYear} />
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
                     Roll Number (Optional)

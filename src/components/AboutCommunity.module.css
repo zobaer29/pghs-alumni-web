@@ -1,0 +1,228 @@
+.batches {
+  padding-top: 90px;
+  padding-bottom: 90px;
+}
+.batchGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 65px;
+}
+.batchIntro {
+  padding: 36px;
+  background: #e9ecdf;
+  border-radius: 3px;
+}
+.batchIntro > svg {
+  color: #6b8069;
+}
+.batchIntro h3 {
+  font-size: clamp(28px, 3vw, 39px);
+  line-height: 1.15;
+  margin-top: 24px;
+  letter-spacing: -0.025em;
+}
+.batchIntro p,
+.batchSteps p {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #65735f;
+  margin-top: 15px;
+}
+.batchIntro button,
+.batchSteps > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 26px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 1px solid #97a58a;
+  padding-bottom: 9px;
+  text-align: left;
+}
+.batchSteps > div {
+  display: flex;
+  gap: 22px;
+  padding: 23px 0;
+  border-bottom: 1px solid #d8ddcf;
+}
+.batchSteps > div:first-child {
+  padding-top: 4px;
+}
+.batchSteps > div > span {
+  font-size: 11px;
+  color: #839276;
+  padding-top: 4px;
+}
+.batchSteps h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.batchSteps p {
+  margin-top: 7px;
+}
+.signature {
+  padding: 80px 0 90px;
+  background: #e9ecdf;
+}
+.eventGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.eventCard {
+  position: relative;
+  overflow: hidden;
+  padding: 30px 26px 24px;
+  background: #f5f3eb;
+  border: 1px solid #d8ddcf;
+  display: flex;
+  flex-direction: column;
+}
+.eventTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.eventTop > span {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+.eventNumber {
+  display: block;
+  font-size: 64px;
+  line-height: 1;
+  color: #d5dccb;
+  margin-top: 35px;
+}
+.eventCard h3 {
+  font-size: 35px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin-top: 12px;
+}
+.eventCard > p {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #65735f;
+  margin-top: 17px;
+  margin-bottom: 30px;
+}
+.eventNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 19px;
+  border-top: 1px solid #d8ddcf;
+  font-size: 10px;
+  margin-top: auto;
+  color: #65735f;
+}
+.eventNote svg {
+  flex-shrink: 0;
+}
+.reunion {
+  background: #173b30;
+  border-color: #173b30;
+  color: #f5f3eb;
+}
+.reunion .eventTop {
+  color: #d7e3a7;
+}
+.reunion .eventTop > span {
+  background: #d7e3a7;
+  color: #173b30;
+  padding: 6px 9px;
+  border-radius: 20px;
+}
+.reunion .eventNumber {
+  color: #42634d;
+}
+.reunion > p,
+.reunion .eventNote {
+  color: #bacab5;
+}
+.reunion .eventNote {
+  border-color: #3c594b;
+}
+.batchIntro button:focus-visible,
+.batchSteps > button:focus-visible {
+  outline: 2px solid #6b8069;
+  outline-offset: 5px;
+}
+@media (max-width: 900px) {
+  .batchGrid {
+    gap: 30px;
+  }
+  .eventGrid {
+    gap: 12px;
+  }
+  .eventCard {
+    padding: 24px 18px;
+  }
+  .eventTop {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .eventCard h3 {
+    font-size: 29px;
+  }
+}
+@media (max-width: 640px) {
+  .batches {
+    padding-top: 55px;
+    padding-bottom: 55px;
+  }
+  .batchGrid,
+  .eventGrid {
+    grid-template-columns: 1fr;
+  }
+  .batchIntro {
+    padding: 26px;
+  }
+  .signature {
+    padding: 55px 0;
+  }
+  .eventTop {
+    flex-direction: row;
+    align-items: center;
+  }
+  .eventCard {
+    padding: 28px;
+  }
+  .eventNumber {
+    margin-top: 25px;
+    font-size: 50px;
+  }
+}
+
+.eventLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 19px;
+  border: 1px solid #a7b39a;
+  padding: 12px 15px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 180ms;
+}
+.eventLink:hover {
+  background: #e9ecdf;
+}
+.reunion .eventLink {
+  border-color: #789174;
+  color: #f5f3eb;
+}
+.reunion .eventLink:hover {
+  background: #294e3e;
+  color: white;
+}
+.eventLink:focus-visible {
+  outline: 2px solid #6b8069;
+  outline-offset: 4px;
+}

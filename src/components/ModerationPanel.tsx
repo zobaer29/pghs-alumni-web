@@ -1,6 +1,8 @@
 "use client";
 
 import { RemoteImage } from "@/components/RemoteImage";
+import { AdminAccess } from "@/components/AdminAccess";
+import { DeveloperSupportAdmin } from "@/components/DeveloperSupportAdmin";
 
 import type { User, Post, GuestMessage } from "@/lib/models";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -49,7 +51,7 @@ export const ModerationPanel: React.FC<ModerationPanelProps> = ({
   currentUser,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<
-    "members" | "posts" | "messages" | "create"
+    "members" | "posts" | "messages" | "create" | "coffee" | "access"
   >("members");
   const [createType, setCreateType] = useState<"event" | "campaign">("event");
 
@@ -484,6 +486,23 @@ export const ModerationPanel: React.FC<ModerationPanelProps> = ({
 
         {/* Navigation Sub-Tabs */}
         <div className="flex flex-wrap items-center gap-2 bg-slate-950/80 p-1.5 rounded-2xl border border-slate-800 w-full lg:w-auto">
+          {currentUser?.role === "SUPER_ADMIN" && (
+            <>
+              <button
+                onClick={() => setActiveSubTab("access")}
+                className="px-4 py-2 text-xs"
+              >
+                Admin access
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab("coffee")}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${activeSubTab === "coffee" ? "bg-amber-400 text-slate-950" : "text-slate-400 hover:text-white"}`}
+              >
+                Developer Coffee
+              </button>
+            </>
+          )}
           <button
             onClick={() => setActiveSubTab("members")}
             className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
@@ -537,6 +556,12 @@ export const ModerationPanel: React.FC<ModerationPanelProps> = ({
       )}
 
       {/* Subtab 1: Pending Members */}
+      {currentUser?.role === "SUPER_ADMIN" && activeSubTab === "coffee" && (
+        <DeveloperSupportAdmin />
+      )}
+      {currentUser?.role === "SUPER_ADMIN" && activeSubTab === "access" && (
+        <AdminAccess />
+      )}
       {activeSubTab === "members" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between mb-2">

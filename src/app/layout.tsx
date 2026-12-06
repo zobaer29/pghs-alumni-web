@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { DeveloperCoffee } from "@/components/DeveloperCoffee";
 
 const bodoni = localFont({
   src: "../../public/fonts/bodoni-moda-medium.ttf",
@@ -127,7 +128,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className="min-h-full bg-transparent text-slate-100 font-sans selection:bg-emerald-500 selection:text-white flex flex-col"
+        className="min-h-full bg-transparent text-slate-100 font-sans selection:bg-emerald-500 selection:text-white flex flex-col pb-24"
         suppressHydrationWarning
       >
         <script
@@ -137,6 +138,7 @@ export default function RootLayout({
           }}
         />
         {children}
+        <DeveloperCoffee />
       </body>
     </html>
   );

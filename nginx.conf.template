@@ -4,6 +4,11 @@ server {
     server_name _;
     root /usr/share/nginx/html;
     server_tokens off;
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_comp_level 5;
+    gzip_types text/css text/javascript application/javascript application/json application/manifest+json application/xml image/svg+xml;
     include /etc/nginx/security-headers.conf;
     client_max_body_size 7m;
     client_body_timeout 10s;
@@ -25,6 +30,7 @@ server {
         proxy_send_timeout 30s;
     }
     location /_next/static/ { expires 1y; try_files $uri =404; }
+    location /img/ { expires 7d; try_files $uri =404; }
     location ~ \.conf$ { return 404; }
     location / { try_files $uri $uri.html $uri/ =404; }
     error_page 404 /404.html;

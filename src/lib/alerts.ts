@@ -48,12 +48,3 @@ export const confirmAction = async (title: string, text: string) => {
 
   return result.isConfirmed;
 };
-
-export const showInfo = async (title: string, text?: string) =>
-  (await getSwal()).fire({
-    ...baseConfig,
-    icon: "info",
-    title,
-    text,
-    iconColor: "#fdba74",
-  });

@@ -1,7 +1,21 @@
 "use client";
 
+import Link from "next/link";
+import styles from "./AboutCommunity.module.css";
+
 import { CampusImage } from "./CampusImage";
-import { ArrowDown, ArrowUpRight, BookOpen, MapPin, Trees } from "lucide-react";
+import {
+  GraduationCap,
+  Users,
+  Trophy,
+  Moon,
+  CalendarDays,
+  ArrowDown,
+  ArrowUpRight,
+  BookOpen,
+  MapPin,
+  Trees,
+} from "lucide-react";
 
 const history = [
   {
@@ -35,7 +49,39 @@ const facts = [
   ["Location", "Post Office Road, Pirojpur 8500, Bangladesh"],
 ];
 
-export function AboutHistorySection() {
+interface AboutHistorySectionProps {
+  onExploreDirectory: () => void;
+  onJoin: () => void;
+}
+
+const signatureEvents = [
+  {
+    slug: "night-tournament",
+    title: "Night Tournament",
+    label: "UNDER THE LIGHTS",
+    icon: Trophy,
+    text: "Batch pride, friendly rivalry, and the energy of a game under the lights. A chance to cheer for your friends and connect across generations.",
+  },
+  {
+    slug: "reunion",
+    title: "Reunion",
+    label: "COMING SOON",
+    icon: Users,
+    text: "Familiar faces. Stories picked up right where they left off. Our next reunion is coming soon — a reason to come home and make more memories together.",
+  },
+  {
+    slug: "iftar",
+    title: "Iftar",
+    label: "AT THE SAME TABLE",
+    icon: Moon,
+    text: "A shared table during Ramadan, bringing alumni together for iftar, conversation, and the friendships that keep our community close.",
+  },
+];
+
+export function AboutHistorySection({
+  onExploreDirectory,
+  onJoin,
+}: AboutHistorySectionProps) {
   return (
     <article className="school-story">
       <section className="school-story-hero">
@@ -98,6 +144,8 @@ export function AboutHistorySection() {
       <nav className="school-section-nav" aria-label="Our school sections">
         <div className="site-container">
           <span>GET TO KNOW PGHS</span>
+          <a href="#school-batches">Our batches</a>
+          <a href="#school-signature-events">Signature events</a>
           <a href="#school-history">Our history</a>
           <a href="#school-campus">The campus</a>
           <a href="#school-details">School details</a>
@@ -108,12 +156,133 @@ export function AboutHistorySection() {
       </nav>
 
       <section
+        id="school-batches"
+        className={`site-container ${styles.batches}`}
+      >
+        <div className="school-section-heading">
+          <div>
+            <p className="school-kicker">01 / OUR BATCHES</p>
+            <h2 className="bodoni-moda">
+              Your batch.
+              <br />
+              <em>Your people.</em>
+            </h2>
+          </div>
+          <p>
+            Different SSC years, one shared beginning. Find the people who made
+            school feel like home, and meet the generations who share your
+            roots.
+          </p>
+        </div>
+        <div className={styles.batchGrid}>
+          <div className={styles.batchIntro}>
+            <GraduationCap size={30} strokeWidth={1.3} />
+            <h3 className="bodoni-moda">
+              The year connects us.
+              <br />
+              The bond stays with us.
+            </h3>
+            <p>
+              Your SSC passing year identifies your batch in the alumni
+              community. Add it to your profile so fellow alumni can find you.
+            </p>
+            <button onClick={onJoin}>
+              Join the alumni community <ArrowUpRight size={17} />
+            </button>
+          </div>
+          <div className={styles.batchSteps}>
+            {[
+              [
+                "01",
+                "Add your SSC batch year",
+                "Register with your name and SSC passing year to help your classmates recognise you.",
+              ],
+              [
+                "02",
+                "Find familiar faces",
+                "Sign in to the alumni directory and filter by batch year to reconnect with your classmates.",
+              ],
+              [
+                "03",
+                "Keep the connection going",
+                "Bring your batch together at tournaments, reunions, and iftar gatherings.",
+              ],
+            ].map(([number, title, text]) => (
+              <div key={number}>
+                <span>{number}</span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              </div>
+            ))}
+            <button onClick={onExploreDirectory}>
+              Explore the alumni directory <ArrowUpRight size={16} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="school-signature-events" className={styles.signature}>
+        <div className="site-container">
+          <div className="school-section-heading">
+            <div>
+              <p className="school-kicker">02 / OUR SIGNATURE EVENTS</p>
+              <h2 className="bodoni-moda">
+                Three traditions.
+                <br />
+                <em>One community.</em>
+              </h2>
+            </div>
+            <p>
+              On the field, back at school, or around the iftar table — these
+              are the gatherings that bring us together.
+            </p>
+          </div>
+          <div className={styles.eventGrid}>
+            {signatureEvents.map(
+              ({ slug, title, label, icon: Icon, text }, index) => (
+                <article
+                  key={title}
+                  className={`${styles.eventCard} ${index === 1 ? styles.reunion : ""}`}
+                >
+                  <div className={styles.eventTop}>
+                    <Icon size={28} strokeWidth={1.3} />
+                    <span>{label}</span>
+                  </div>
+                  <span className={`bodoni-moda ${styles.eventNumber}`}>
+                    0{index + 1}
+                  </span>
+                  <h3 className="bodoni-moda">{title}</h3>
+                  <p>{text}</p>
+                  <div className={styles.eventNote}>
+                    <CalendarDays size={14} />
+                    <span>
+                      {title === "Reunion"
+                        ? "Date & details to be announced"
+                        : "Watch for the next announcement"}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/signature-events/${slug}`}
+                    className={styles.eventLink}
+                  >
+                    Explore {title} <ArrowUpRight size={16} />
+                  </Link>
+                </article>
+              ),
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section
         id="school-history"
         className="site-container school-history-section"
       >
         <div className="school-section-heading">
           <div>
-            <p className="school-kicker">01 / OUR HERITAGE</p>
+            <p className="school-kicker">03 / OUR HERITAGE</p>
             <h2 className="bodoni-moda">
               Rooted in history.
               <br />
@@ -156,7 +325,7 @@ export function AboutHistorySection() {
         <div className="site-container">
           <div className="school-section-heading">
             <div>
-              <p className="school-kicker">02 / AROUND THE CAMPUS</p>
+              <p className="school-kicker">04 / AROUND THE CAMPUS</p>
               <h2 className="bodoni-moda">
                 Familiar corners.
                 <br />
@@ -212,7 +381,7 @@ export function AboutHistorySection() {
         className="site-container school-details-section"
       >
         <div>
-          <p className="school-kicker">03 / AT A GLANCE</p>
+          <p className="school-kicker">05 / AT A GLANCE</p>
           <h2 className="bodoni-moda">
             Meet your school,
             <br />
@@ -247,7 +416,7 @@ export function AboutHistorySection() {
       >
         <div className="school-visit-card">
           <div>
-            <p className="school-kicker">04 / FIND YOUR WAY BACK</p>
+            <p className="school-kicker">06 / FIND YOUR WAY BACK</p>
             <h2 className="bodoni-moda">
               The gates are
               <br />a little closer.

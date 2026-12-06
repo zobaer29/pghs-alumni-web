@@ -17,6 +17,9 @@ interface ImageUploaderProps {
   onChange: (url: string) => void;
   canUpload?: boolean;
   label?: string;
+  onUploadBatch?: (urls: string[]) => void;
+  maxFiles?: number;
+  onUploadingChange?: (busy: boolean) => void;
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({
@@ -24,6 +27,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   onChange,
   canUpload,
   label = "Upload Image (ImgBB CDN)",
+  onUploadBatch,
+  maxFiles = 40,
+  onUploadingChange,
 }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
@@ -138,7 +144,8 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       }
 
       if (uploadedUrl) {
-        onChange(uploadedUrl);
+        if (!onUploadBatch) onChange(uploadedUrl);
+        return uploadedUrl;
       } else {
         setError(
           "The API did not return an image URL. Check its IMGBB_API_KEY configuration.",
@@ -156,10 +163,27 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files[0]) {
-      uploadFileToImgBB(files[0]);
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const files = Array.from(input.files || []);
+    if (!files.length || isUploading) return;
+    if (onUploadBatch && files.length > maxFiles) {
+      setError(`Choose up to ${maxFiles} more photos.`);
+      input.value = "";
+      return;
+    }
+    onUploadingChange?.(true);
+    try {
+      const urls: string[] = [];
+      for (const file of onUploadBatch ? files : files.slice(0, 1)) {
+        const url = await uploadFileToImgBB(file);
+        if (!url) break;
+        urls.push(url);
+      }
+      if (urls.length) onUploadBatch?.(urls);
+    } finally {
+      onUploadingChange?.(false);
+      input.value = "";
     }
   };
 
@@ -170,14 +194,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
           {label}
         </label>
-        <button
-          type="button"
-          onClick={() => setShowUrlInput(!showUrlInput)}
-          className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 font-medium"
-        >
-          <LinkIcon className="w-3 h-3" />
-          {showUrlInput ? "Upload File" : "Paste URL instead"}
-        </button>
+        {!onUploadBatch && (
+          <button
+            type="button"
+            onClick={() => setShowUrlInput(!showUrlInput)}
+            className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 font-medium"
+          >
+            <LinkIcon className="w-3 h-3" />
+            {showUrlInput ? "Upload File" : "Paste URL instead"}
+          </button>
+        )}
       </div>
 
       {value ? (
@@ -211,6 +237,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         <div className="relative">
           <input
             type="file"
+            multiple={Boolean(onUploadBatch)}
             ref={fileInputRef}
             onChange={handleFileChange}
             accept="image/jpeg,image/png,image/webp"
@@ -230,7 +257,11 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             ) : (
               <>
                 <Upload className="w-4 h-4 text-emerald-400" />
-                <span>Choose Image File (JPG, PNG, WebP)</span>
+                <span>
+                  {onUploadBatch
+                    ? "Choose multiple photos (JPG, PNG, WebP)"
+                    : "Choose Image File (JPG, PNG, WebP)"}
+                </span>
               </>
             )}
           </button>

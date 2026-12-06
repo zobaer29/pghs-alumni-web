@@ -1,5 +1,7 @@
 "use client";
 
+import { SignatureEventCards } from "./SignatureEventCards";
+
 import { RemoteImage } from "@/components/RemoteImage";
 
 import type { User } from "@/lib/models";
@@ -123,16 +125,19 @@ export function AllEventsSection({
           </p>
         </div>
 
-        {currentUser && currentUser.role === "ADMIN" && (
-          <button
-            onClick={onOpenModeration}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-500/25 transition-all cursor-pointer hover:scale-105 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create New Event / Cause</span>
-          </button>
-        )}
+        {currentUser &&
+          ["ADMIN", "SUPER_ADMIN"].includes(currentUser.role || "") && (
+            <button
+              onClick={onOpenModeration}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-500/25 transition-all cursor-pointer hover:scale-105 shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create New Event / Cause</span>
+            </button>
+          )}
       </div>
+
+      <SignatureEventCards />
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8">
@@ -205,7 +210,8 @@ export function AllEventsSection({
               ? `No events or campaigns found matching "${searchQuery}". Try refining your search.`
               : "No events or campaigns published yet. Check back soon!"}
           </p>
-          {currentUser && currentUser.role === "ADMIN" ? (
+          {currentUser &&
+          ["ADMIN", "SUPER_ADMIN"].includes(currentUser.role || "") ? (
             <button
               onClick={onOpenModeration}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-all shadow-md cursor-pointer"
@@ -274,7 +280,9 @@ export function AllEventsSection({
                           <span className="px-2.5 py-0.5 rounded-full bg-slate-950/80 backdrop-blur-md border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
                             Event
                           </span>
-                          {currentUser?.role === "ADMIN" && (
+                          {["ADMIN", "SUPER_ADMIN"].includes(
+                            currentUser?.role || "",
+                          ) && (
                             <div className="flex items-center gap-1.5">
                               <button
                                 onClick={(e) => {
@@ -306,7 +314,9 @@ export function AllEventsSection({
                         <span className="px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-800/50 text-[10px] font-bold uppercase">
                           Upcoming Event
                         </span>
-                        {currentUser?.role === "ADMIN" && (
+                        {["ADMIN", "SUPER_ADMIN"].includes(
+                          currentUser?.role || "",
+                        ) && (
                           <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => {
@@ -413,7 +423,9 @@ export function AllEventsSection({
                             Campaign
                           </span>
                         </div>
-                        {currentUser?.role === "ADMIN" && (
+                        {["ADMIN", "SUPER_ADMIN"].includes(
+                          currentUser?.role || "",
+                        ) && (
                           <div className="absolute top-3 right-3 flex items-center gap-1.5">
                             <button
                               onClick={(e) => {
@@ -444,7 +456,9 @@ export function AllEventsSection({
                         <span className="px-3 py-1 rounded-full bg-amber-950/80 text-amber-300 border border-amber-800/50 text-[10px] font-bold uppercase">
                           Fundraising Campaign
                         </span>
-                        {currentUser?.role === "ADMIN" && (
+                        {["ADMIN", "SUPER_ADMIN"].includes(
+                          currentUser?.role || "",
+                        ) && (
                           <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => {

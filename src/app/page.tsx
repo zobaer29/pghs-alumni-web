@@ -31,7 +31,11 @@ const UserProfileModal = dynamic(() =>
 import { Footer } from "@/components/Footer";
 import { GuestMessageSection } from "@/components/GuestMessageSection";
 import { EventListSection } from "@/components/home/EventListSection";
-import { AllEventsSection } from "@/components/home/AllEventsSection";
+const AllEventsSection = dynamic(() =>
+  import("@/components/home/AllEventsSection").then(
+    (mod) => mod.AllEventsSection,
+  ),
+);
 import { AlumniClosingSection } from "@/components/home/AlumniCommunitySection";
 import { useHomePage } from "@/hooks/useHomePage";
 
@@ -122,7 +126,16 @@ export default function Home() {
           </>
         )}
 
-        {activeTab === "about" && <AboutHistorySection />}
+        {activeTab === "about" && (
+          <AboutHistorySection
+            onExploreDirectory={() => handleTabChange("directory")}
+            onJoin={() =>
+              currentUser
+                ? handleTabChange("directory")
+                : handleOpenAuth("register")
+            }
+          />
+        )}
 
         {activeTab === "feed" && (
           <FeedSection
@@ -143,7 +156,8 @@ export default function Home() {
         )}
 
         {activeTab === "moderation" &&
-          (currentUser && currentUser.role === "ADMIN" ? (
+          (currentUser &&
+          ["ADMIN", "SUPER_ADMIN"].includes(currentUser.role || "") ? (
             <ModerationPanel currentUser={currentUser} />
           ) : (
             <section className="max-w-4xl mx-auto px-4 py-16 text-center">

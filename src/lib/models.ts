@@ -53,9 +53,3 @@ export interface GuestMessage {
   status: string;
   createdAt: string;
 }
-export interface Pagination {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}

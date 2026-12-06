@@ -1,0 +1,55 @@
+.bar {
+  background: #f7f3ea;
+  color: #233d34;
+  border-bottom: 1px solid #dfded0;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 20px;
+  border: 1px solid #cdd3be;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  transition:
+    background 180ms,
+    border-color 180ms;
+}
+.nav a:hover {
+  background: #e5e9d7;
+  border-color: #aebc94;
+}
+.nav a[aria-current="page"] {
+  background: #233f34;
+  border-color: #233f34;
+  color: #faf6e9;
+}
+.nav a:focus-visible {
+  outline: 2px solid #8c7849;
+  outline-offset: 4px;
+}
+@media (max-width: 420px) {
+  .nav {
+    gap: 7px;
+  }
+  .nav a {
+    padding: 10px 14px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav a {
+    transition: none;
+  }
+}

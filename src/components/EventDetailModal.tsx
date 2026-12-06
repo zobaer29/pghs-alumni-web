@@ -1,6 +1,7 @@
 "use client";
 
 import { RemoteImage } from "@/components/RemoteImage";
+import { EventPhotoCarousel } from "./EventPhotoCarousel";
 
 import type { User } from "@/lib/models";
 
@@ -14,8 +15,6 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Copy,
   DollarSign,
@@ -27,13 +26,9 @@ import {
   Image as ImageIcon,
   Loader2,
   MapPin,
-  Maximize2,
-  MessageCircle,
   PhoneCall,
   QrCode,
-  Send,
   Share2,
-  Sparkles,
   Trash2,
   Video,
   X,
@@ -422,8 +417,6 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
 
   const currentPhoto = photos[activePhoto] || item.coverUrl;
   const youtubeEmbedUrl = getYouTubeEmbedUrl(item.youtubeUrl);
-  const shareTitle = encodeURIComponent(item.title || "PGHS Alumni Event");
-  const encodedUrl = encodeURIComponent(shareUrl);
 
   const percent = Math.min(
     100,
@@ -450,11 +443,6 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
         hour12: true,
       })
     : null;
-
-  const dateMonth = startDate
-    ? startDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase()
-    : "DATE";
-  const dateDay = startDate ? startDate.getDate() : "--";
 
   // Google Calendar URL generator
   const getGoogleCalendarUrl = () => {
@@ -571,7 +559,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4 md:p-6 select-none animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 md:p-6 animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -579,10 +567,11 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
       aria-modal="true"
       aria-labelledby="event-modal-title"
     >
-      <div className="relative w-full max-w-4xl bg-slate-900 border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-5xl bg-[#0b1118] border border-white/10 rounded-none sm:rounded-[28px] shadow-2xl overflow-hidden my-auto h-[100dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col">
         {/* Sticky Top Navigation Bar inside Modal */}
-        <div className="sticky top-0 z-30 px-4 sm:px-6 py-3 bg-slate-900/90 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-4">
+        <div className="sticky top-0 z-30 px-6 sm:px-10 py-4 bg-[#0b1118]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-4">
           <button
+            aria-label={isEditing ? "Exit edit mode" : `Back to ${type}s`}
             onClick={() => {
               if (isEditing) {
                 populateEditFields(item);
@@ -594,7 +583,11 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
             className="flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-emerald-400 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>{isEditing ? "Exit Edit Mode" : "Back to events"}</span>
+            <span className="hidden sm:inline">
+              {isEditing
+                ? "Exit Edit Mode"
+                : `Back to ${type === "event" ? "events" : "campaigns"}`}
+            </span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -612,29 +605,34 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 }`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full animate-pulse ${
+                  className={`w-1.5 h-1.5 rounded-full ${
                     type === "event" ? "bg-emerald-400" : "bg-amber-400"
                   }`}
                 />
                 <span>
-                  {type === "event" ? "Upcoming Event" : "Active Campaign"}
+                  {type === "event"
+                    ? countdownText || "Event"
+                    : item.isActive === false
+                      ? "Closed campaign"
+                      : "Campaign"}
                 </span>
               </span>
             )}
 
-            {!isEditing && currentUser?.role === "ADMIN" && (
-              <button
-                onClick={() => {
-                  populateEditFields(item);
-                  setIsEditing(true);
-                }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition-all cursor-pointer shadow-sm hover:scale-105"
-                title="Edit this event as Admin"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit</span>
-              </button>
-            )}
+            {!isEditing &&
+              ["ADMIN", "SUPER_ADMIN"].includes(currentUser?.role || "") && (
+                <button
+                  onClick={() => {
+                    populateEditFields(item);
+                    setIsEditing(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition-all cursor-pointer shadow-sm hover:scale-105"
+                  title="Edit this event as Admin"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </button>
+              )}
 
             {!isEditing && (
               <button
@@ -657,7 +655,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
           {isEditing ? (
             <div className="p-6 sm:p-8 space-y-6">
               {/* Edit Header */}
@@ -968,513 +966,215 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
             </div>
           ) : (
             <>
-              {/* Admin Privileges Quick Actions Bar */}
-              {currentUser?.role === "ADMIN" && (
-                <div className="mx-4 sm:mx-6 md:mx-8 mt-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
-                  <div className="flex items-center gap-2 text-xs text-amber-300 font-semibold">
-                    <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-[10px] font-extrabold uppercase">
-                      Admin Privileges
+              <div className="px-6 pt-7 sm:px-10 sm:pt-9">
+                <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                  PGHS Alumni ·{" "}
+                  {type === "event" ? "Together again" : "Make a difference"}
+                </div>
+                <h1
+                  id="event-modal-title"
+                  className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl"
+                >
+                  {item.title}
+                </h1>
+                <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400 sm:text-sm">
+                  <span className="inline-flex items-center gap-2">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {formattedFullDate}
+                  </span>
+                  {item.location && (
+                    <span className="inline-flex items-center gap-2">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {item.location}
                     </span>
-                    <span>
-                      You can edit details, update photos, or remove this {type}
-                      .
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <button
-                      onClick={() => {
-                        populateEditFields(item);
-                        setIsEditing(true);
-                      }}
-                      className="flex-1 sm:flex-none px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>
-                        Edit {type === "event" ? "Event" : "Campaign"}
-                      </span>
-                    </button>
-                    <button
-                      onClick={handleDeleteItem}
-                      disabled={isDeleting}
-                      className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>{isDeleting ? "Deleting..." : "Delete"}</span>
-                    </button>
-                  </div>
+                  )}
+                </p>
+              </div>
+
+              {currentPhoto && (
+                <div className="relative mt-6 h-[330px] overflow-hidden sm:mt-7 sm:h-[400px]">
+                  <EventPhotoCarousel
+                    photos={photos}
+                    activeIndex={activePhoto % Math.max(photos.length, 1)}
+                    title={item.title}
+                    subtitle={item.location || "Alumni moments"}
+                    onSelect={setActivePhoto}
+                    onExpand={setSelectedPhoto}
+                    paused={Boolean(
+                      selectedPhoto || donationModalOpen || qrModalOpen,
+                    )}
+                  />
                 </div>
               )}
 
-              {/* Hero Media Showcase */}
-              <div className="relative w-full bg-slate-950">
-                <div className="relative h-60 sm:h-80 md:h-[420px] w-full overflow-hidden bg-slate-950 flex items-center justify-center">
-                  {currentPhoto ? (
-                    <RemoteImage
-                      src={currentPhoto}
-                      alt={item.title}
-                      className="w-full h-full object-cover transition-all duration-500"
+              <div className="grid gap-8 px-6 py-7 sm:px-10 sm:py-8 md:grid-cols-[minmax(0,1fr)_260px] md:gap-10">
+                <div className="min-w-0 space-y-7">
+                  {/* Description Section */}
+                  <div className="space-y-3">
+                    <h3 className="text-lg font-semibold tracking-tight text-white">
+                      About this {type}
+                    </h3>
+                    <div
+                      className="prose prose-invert prose-emerald max-w-none text-sm text-slate-200 leading-relaxed break-words [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-emerald-300 [&_h3]:mt-5 [&_h3]:mb-2 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1.5 [&_strong]:text-white [&_b]:text-white [&_a]:text-emerald-400 [&_a]:underline"
+                      dangerouslySetInnerHTML={{
+                        __html: safeHtml(
+                          item.description || "<p>No description provided.</p>",
+                        ),
+                      }}
                     />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-950 via-emerald-950/40 to-slate-950 p-6 text-center">
-                      <div className="w-20 h-20 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 shadow-xl shadow-emerald-500/10">
-                        {type === "event" ? (
-                          <Calendar className="w-10 h-10" />
-                        ) : (
-                          <DollarSign className="w-10 h-10" />
-                        )}
+                  </div>
+
+                  {/* YouTube Video Theater Frame */}
+                  {youtubeEmbedUrl && (
+                    <div className="space-y-3 pt-4 border-t border-white/10">
+                      <div className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                        <Video className="w-4 h-4 text-emerald-400" />
+                        <span>A closer look</span>
                       </div>
-                      <h4 className="text-white font-bold text-lg">
-                        Pirojpur Govt. High School
-                      </h4>
-                      <p className="text-xs text-slate-400 mt-1 max-w-sm">
-                        {type === "event"
-                          ? "Official alumni reunion, seminar, and batch gathering"
-                          : "Official alumni fundraising initiative for school development"}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Gradient Shading */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-slate-950/40 pointer-events-none" />
-
-                  {/* Floating Date Leaf Badge (if event) */}
-                  {type === "event" && startDate && (
-                    <div className="absolute top-4 left-4 z-10 flex flex-col items-center rounded-2xl bg-slate-950/85 backdrop-blur-md border border-white/15 px-3.5 py-2 shadow-2xl">
-                      <span className="text-[10px] font-extrabold text-emerald-400 tracking-widest font-mono uppercase">
-                        {dateMonth}
-                      </span>
-                      <span className="text-xl sm:text-2xl font-black text-white leading-none my-0.5">
-                        {dateDay}
-                      </span>
-                      {formattedTime && (
-                        <span className="text-[9px] font-semibold text-slate-400">
-                          {formattedTime}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Fullscreen Zoom Trigger */}
-                  {currentPhoto && (
-                    <button
-                      onClick={() => setSelectedPhoto(currentPhoto)}
-                      className="absolute bottom-4 right-4 z-10 p-2.5 rounded-full bg-slate-950/80 hover:bg-emerald-600 text-white backdrop-blur-md border border-white/20 transition-all cursor-pointer shadow-lg hover:scale-105"
-                      title="View full-resolution photo"
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </button>
-                  )}
-
-                  {/* Photo Carousel Navigation Arrows */}
-                  {photos.length > 1 && (
-                    <>
-                      <button
-                        onClick={previousPhoto}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2 sm:p-2.5 rounded-full bg-slate-950/70 hover:bg-emerald-600 text-white backdrop-blur-md border border-white/15 transition-all cursor-pointer hover:scale-110 shadow-lg"
-                        aria-label="Previous photo"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={nextPhoto}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2 sm:p-2.5 rounded-full bg-slate-950/70 hover:bg-emerald-600 text-white backdrop-blur-md border border-white/15 transition-all cursor-pointer hover:scale-110 shadow-lg"
-                        aria-label="Next photo"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-                      <div className="absolute bottom-4 left-4 z-10 px-3 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-white/10 text-white text-[11px] font-mono font-bold shadow-lg">
-                        {activePhoto + 1} / {photos.length} photos
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Thumbnail Strip */}
-                {photos.length > 1 && (
-                  <div className="flex gap-2 p-3 bg-slate-950/90 border-t border-white/5 overflow-x-auto custom-scrollbar">
-                    {photos.map((photo, idx) => (
-                      <button
-                        key={photo}
-                        onClick={() => setActivePhoto(idx)}
-                        className={`relative shrink-0 w-16 h-12 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
-                          idx === activePhoto
-                            ? "border-emerald-400 scale-105 shadow-md shadow-emerald-500/30 opacity-100"
-                            : "border-transparent opacity-60 hover:opacity-100 hover:border-slate-500"
-                        }`}
-                      >
-                        <RemoteImage
-                          src={photo}
-                          alt=""
-                          className="w-full h-full object-cover"
+                      <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-white/15 bg-slate-950 shadow-2xl">
+                        <iframe
+                          src={youtubeEmbedUrl}
+                          title={item.title}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                          className="w-full h-full border-0"
                         />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Details & Copy Area */}
-              <div className="p-5 sm:p-8 md:p-10 space-y-8">
-                {/* Title & Eyebrow */}
-                <div>
-                  <div className="flex items-center gap-2 text-emerald-400 text-xs font-extrabold uppercase tracking-wider mb-2 font-mono">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Pirojpur Govt. High School Alumni Network</span>
-                  </div>
-                  <h1
-                    id="event-modal-title"
-                    className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight"
-                  >
-                    {item.title}
-                  </h1>
-                </div>
-
-                {/* Quick Meta Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {/* Date Card */}
-                  {type === "event" && (
-                    <div className="p-4 rounded-2xl bg-slate-950/70 border border-white/10 flex items-start gap-3">
-                      <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-                        <Calendar className="w-5 h-5" />
                       </div>
+                    </div>
+                  )}
+                </div>
+                <aside className="min-w-0 space-y-5">
+                  <div className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-5 space-y-5">
+                    <h3 className="text-sm font-semibold text-white">
+                      {type === "event"
+                        ? "Plan your visit"
+                        : "Campaign details"}
+                    </h3>
+                    <div className="flex gap-3">
+                      <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
                       <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                          Date & Time
-                        </span>
-                        <p className="text-xs sm:text-sm font-bold text-white mt-0.5 leading-snug">
+                        <p className="text-xs text-slate-500">
+                          {type === "event" ? "When" : "Started"}
+                        </p>
+                        <p className="mt-1 text-sm leading-relaxed text-slate-200">
                           {formattedFullDate}
                         </p>
                         {formattedTime && (
-                          <p className="text-xs text-emerald-400 font-semibold mt-0.5">
-                            {formattedTime} BST
+                          <p className="mt-1 text-xs text-slate-400">
+                            {formattedTime}
                           </p>
                         )}
-                        {countdownText && (
-                          <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-emerald-950/60 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold font-mono">
-                            {countdownText}
-                          </span>
-                        )}
                       </div>
                     </div>
-                  )}
-
-                  {/* Location Card */}
-                  {item.location && (
-                    <div className="p-4 rounded-2xl bg-slate-950/70 border border-white/10 flex items-start gap-3">
-                      <div className="p-2.5 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/20 shrink-0">
-                        <MapPin className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                          Venue Location
-                        </span>
-                        <p className="text-xs sm:text-sm font-bold text-white mt-0.5 break-words">
-                          {item.location}
-                        </p>
-                        <a
-                          href={`https://maps.google.com/?q=${encodeURIComponent(item.location)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-teal-400 hover:text-teal-300 font-semibold mt-1 hover:underline"
-                        >
-                          <span>Open in Maps</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Calendar Sync Card (for Events) */}
-                  {type === "event" && startDate && (
-                    <div className="p-4 rounded-2xl bg-slate-950/70 border border-white/10 flex items-start gap-3">
-                      <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 shrink-0">
-                        <Clock className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                          Add to Calendar
-                        </span>
-                        <div className="flex flex-col gap-1.5 mt-1.5">
+                    {item.location && (
+                      <div className="flex gap-3">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                        <div>
+                          <p className="text-xs text-slate-500">Where</p>
+                          <p className="mt-1 text-sm text-slate-200">
+                            {item.location}
+                          </p>
                           <a
-                            href={getGoogleCalendarUrl()}
+                            href={`https://maps.google.com/?q=${encodeURIComponent(item.location)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 font-bold hover:underline"
+                            className="mt-2 inline-flex items-center gap-1 text-xs text-emerald-300 hover:text-emerald-200"
                           >
-                            <Globe className="w-3.5 h-3.5" />
-                            <span>Google Calendar</span>
+                            Get directions <ExternalLink className="h-3 w-3" />
                           </a>
-                          <button
-                            onClick={downloadIcsFile}
-                            className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white font-bold cursor-pointer hover:underline text-left"
-                          >
-                            <Download className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>Download iCal (.ics)</span>
-                          </button>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Campaign Progress & Metrics (If Campaign) */}
-                {type === "campaign" && (
-                  <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-950 to-slate-900 border border-amber-500/30 shadow-xl space-y-4">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <div>
-                        <span className="text-[11px] font-extrabold uppercase text-amber-400 tracking-wider font-mono">
-                          Funding Progress
-                        </span>
-                        <div className="flex items-baseline gap-2 mt-1">
-                          <span className="text-3xl sm:text-4xl font-black text-white">
-                            ৳{(item.raisedAmount || 0).toLocaleString()}
-                          </span>
-                          <span className="text-xs text-slate-400">
-                            raised of ৳{(item.goalAmount || 0).toLocaleString()}{" "}
-                            goal
-                          </span>
+                    )}
+                    {type === "event" && startDate && (
+                      <div className="space-y-2 border-t border-white/[0.08] pt-4">
+                        <a
+                          href={getGoogleCalendarUrl()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 text-xs text-slate-300 hover:text-white"
+                        >
+                          <Globe className="h-3.5 w-3.5" />
+                          Add to Google Calendar
+                          <ExternalLink className="ml-auto h-3 w-3 text-slate-500" />
+                        </a>
+                        <button
+                          onClick={downloadIcsFile}
+                          className="flex items-center gap-2 py-1 text-xs text-slate-400 hover:text-white cursor-pointer"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Download calendar file
+                        </button>
+                      </div>
+                    )}
+                    {type === "campaign" && (
+                      <div className="border-t border-white/[0.08] pt-4">
+                        <p className="text-2xl font-semibold text-white">
+                          ৳{(item.raisedAmount || 0).toLocaleString()}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          of ৳{(item.goalAmount || 0).toLocaleString()} goal
+                        </p>
+                        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className="h-full rounded-full bg-emerald-400 transition-all duration-700"
+                            style={{ width: `${percent}%` }}
+                          />
                         </div>
+                        <p className="mt-2 text-xs text-emerald-300">
+                          {percent}% funded
+                        </p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xl sm:text-3xl font-black text-amber-400">
-                          {percent}%
-                        </span>
-                        <span className="text-xs text-slate-400 uppercase font-bold font-mono">
-                          Funded
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Animated Progress Bar */}
-                    <div className="w-full bg-slate-950 rounded-full h-4 border border-white/10 p-0.5 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-400 transition-all duration-1000 shadow-md shadow-amber-500/20"
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                      <p className="text-xs text-slate-400">
-                        Target goal supports development and educational
-                        programs at Pirojpur Govt. High School.
-                      </p>
-                      <button
-                        onClick={() => setDonationModalOpen(true)}
-                        className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-amber-500/25 cursor-pointer flex items-center justify-center gap-2 shrink-0 hover:scale-105"
-                      >
-                        <Heart className="w-4 h-4 fill-slate-950" />
-                        <span>Donate to Cause</span>
-                      </button>
-                    </div>
+                    )}
                   </div>
-                )}
-
-                {/* Event RSVP Action Bar (If Event) */}
-                {type === "event" && (
-                  <div className="p-5 sm:p-6 rounded-3xl bg-slate-950/70 border border-emerald-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <h4 className="text-base font-bold text-white flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-emerald-400" />
-                        <span>Are you attending this alumni event?</span>
-                      </h4>
-                      <p className="text-xs text-slate-400">
-                        Let batchmates and organizers know you will be joining
-                        in Pirojpur.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
-                      <button
-                        onClick={handleToggleRsvp}
-                        disabled={rsvpBusy}
-                        className={`w-full sm:w-auto px-6 py-3 rounded-xl font-black text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg ${
-                          rsvpStatus
-                            ? "bg-slate-800 text-emerald-300 border border-emerald-500/40 shadow-emerald-500/10"
-                            : "bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow-emerald-500/30 hover:scale-105"
-                        }`}
-                      >
-                        {rsvpStatus ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                            <span>Registered (Click to change)</span>
-                          </>
-                        ) : (
-                          <>
-                            <Check className="w-4 h-4" />
-                            <span>RSVP — I&apos;m Attending</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Description Section */}
-                <div className="space-y-3">
-                  <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-400 font-mono">
-                    About this {type}
-                  </h3>
-                  <div
-                    className="prose prose-invert prose-emerald max-w-none text-sm text-slate-200 leading-relaxed break-words [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-emerald-300 [&_h3]:mt-5 [&_h3]:mb-2 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1.5 [&_strong]:text-white [&_b]:text-white [&_a]:text-emerald-400 [&_a]:underline"
-                    dangerouslySetInnerHTML={{
-                      __html: safeHtml(
-                        item.description || "<p>No description provided.</p>",
-                      ),
-                    }}
-                  />
-                </div>
-
-                {/* YouTube Video Theater Frame */}
-                {youtubeEmbedUrl && (
-                  <div className="space-y-3 pt-4 border-t border-white/10">
-                    <div className="flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider font-mono">
-                      <Video className="w-4 h-4 text-emerald-400" />
-                      <span>Official Event Video & Teaser</span>
-                    </div>
-                    <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-white/15 bg-slate-950 shadow-2xl">
-                      <iframe
-                        src={youtubeEmbedUrl}
-                        title={item.title}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                        className="w-full h-full border-0"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* Realtime Social Sharing Hub */}
-                <div className="pt-6 border-t border-white/10 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-slate-300 uppercase tracking-wider font-mono flex items-center gap-2">
-                      <Share2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Real-time Event Sharing</span>
-                    </span>
-                    <span className="text-[11px] text-emerald-400 font-mono font-semibold flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>Live Deep Link</span>
-                    </span>
-                  </div>
-
-                  {/* Direct Deep Link Display with 1-click Copy & QR */}
-                  <div className="p-2 sm:p-2.5 rounded-2xl bg-slate-950/80 border border-white/10 flex items-center justify-between gap-2 shadow-inner">
-                    <div className="min-w-0 flex items-center gap-2 pl-2">
-                      <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                      <span className="text-xs text-slate-300 font-mono truncate select-all">
-                        {shareUrl}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="px-1">
+                    <h3 className="text-xs font-medium text-slate-400">
+                      Better with your batchmates
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                      Share this {type} and bring your alumni community
+                      together.
+                    </p>
+                    <div className="mt-3 flex gap-2">
                       <button
                         onClick={copyLink}
-                        className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                        className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 py-2.5 text-xs text-slate-300 hover:bg-white/5 cursor-pointer"
                       >
                         {copied ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-emerald-400" />
-                            <span className="text-emerald-300">Copied!</span>
-                          </>
+                          <Check className="h-3.5 w-3.5 text-emerald-300" />
                         ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5 text-slate-400" />
-                            <span>Copy Link</span>
-                          </>
+                          <Copy className="h-3.5 w-3.5" />
                         )}
+                        {copied ? "Copied" : "Copy link"}
+                      </button>
+                      <button
+                        onClick={shareNative}
+                        aria-label="Share event"
+                        className="rounded-xl border border-white/10 p-2.5 text-slate-300 hover:bg-white/5 cursor-pointer"
+                      >
+                        <Share2 className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setQrModalOpen(true)}
-                        className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 border border-white/10 transition-all cursor-pointer"
-                        title="Generate Scannable QR Code"
+                        aria-label="Show QR code"
+                        className="rounded-xl border border-white/10 p-2.5 text-slate-300 hover:bg-white/5 cursor-pointer"
                       >
-                        <QrCode className="w-4 h-4" />
+                        <QrCode className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
-
-                  {/* Real-time One-Click Sharing Channels */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {/* WhatsApp */}
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(
-                        `🎓 *${item.title || "PGHS Alumni Event"}*\n📅 ${formattedFullDate}${
-                          formattedTime ? ` at ${formattedTime}` : ""
-                        }\n📍 ${item.location || "Pirojpur Govt. High School"}\n\n👉 View event details & RSVP:\n${shareUrl}`,
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
-
-                    {/* Telegram */}
-                    <a
-                      href={`https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(
-                        `🎓 ${item.title || "PGHS Alumni Event"}`,
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/30 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Telegram</span>
-                    </a>
-
-                    {/* Facebook */}
-                    <a
-                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
-                    >
-                      <span className="font-serif font-black">f</span>
-                      <span>Facebook</span>
-                    </a>
-
-                    {/* LinkedIn */}
-                    <a
-                      href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-sky-700/20 hover:bg-sky-700 text-sky-300 hover:text-white border border-sky-600/30 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
-                    >
-                      <span className="font-mono font-bold text-[10px]">
-                        in
-                      </span>
-                      <span>LinkedIn</span>
-                    </a>
-
-                    {/* X (Twitter) */}
-                    <a
-                      href={`https://twitter.com/intent/tweet?text=${shareTitle}&url=${encodedUrl}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-black text-slate-300 hover:text-white border border-white/10 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
-                    >
-                      <span className="font-black text-xs">𝕏</span>
-                      <span>Post</span>
-                    </a>
-
-                    {/* Instant QR Code Button */}
-                    <button
-                      onClick={() => setQrModalOpen(true)}
-                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border border-white/10 shadow-sm"
-                    >
-                      <QrCode className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Show QR</span>
-                    </button>
-
-                    {/* Native Device Share Sheet */}
-                    <button
-                      onClick={shareNative}
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 hover:from-emerald-600 hover:to-teal-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ml-auto"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Device Share</span>
-                    </button>
-                  </div>
-                </div>
+                  {["ADMIN", "SUPER_ADMIN"].includes(currentUser?.role || "") &&
+                    onDelete && (
+                      <button
+                        onClick={handleDeleteItem}
+                        disabled={isDeleting}
+                        className="flex items-center gap-2 px-1 text-xs text-slate-500 hover:text-rose-400 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {isDeleting ? "Deleting…" : `Delete ${type}`}
+                      </button>
+                    )}
+                </aside>
               </div>
             </>
           )}
@@ -1482,34 +1182,28 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
 
         {/* Modal Bottom Sticky Bar */}
         {!isEditing && (
-          <div className="px-5 py-3.5 bg-slate-900 border-t border-white/10 flex items-center justify-between gap-3">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-            >
-              Close
-            </button>
+          <div className="shrink-0 px-6 sm:px-10 py-4 bg-[#0d151e] border-t border-white/[0.08] flex items-center justify-between gap-3">
+            <div className="min-w-0 pr-2">
+              <p className="truncate text-sm font-medium text-white">
+                {rsvpStatus && type === "event"
+                  ? "You're on the guest list"
+                  : type === "event"
+                    ? "See you there?"
+                    : "Every contribution counts"}
+              </p>
+              <p className="mt-1 hidden text-xs text-slate-500 sm:block">
+                {type === "event"
+                  ? "Reconnect, catch up, and make new memories."
+                  : "Help your alumni community make a difference."}
+              </p>
+            </div>
 
             <div className="flex items-center gap-2">
-              {currentUser?.role === "ADMIN" && (
-                <button
-                  onClick={() => {
-                    populateEditFields(item);
-                    setIsEditing(true);
-                  }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-all cursor-pointer flex items-center gap-1.5"
-                  title="Edit this event"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Edit Event</span>
-                </button>
-              )}
-
               {type === "event" ? (
                 <button
                   onClick={handleToggleRsvp}
                   disabled={rsvpBusy}
-                  className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-5 sm:px-7 py-3 rounded-xl text-sm font-semibold disabled:opacity-50 transition-all cursor-pointer flex items-center gap-1.5 ${
                     rsvpStatus
                       ? "bg-slate-800 text-emerald-300 border border-emerald-500/40"
                       : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30"
@@ -1518,22 +1212,22 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                   {rsvpStatus ? (
                     <>
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      <span>Registered ✓</span>
+                      <span>Cancel RSVP</span>
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>RSVP Now</span>
+                      <span>Count me in</span>
                     </>
                   )}
                 </button>
               ) : (
                 <button
                   onClick={() => setDonationModalOpen(true)}
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-amber-500/30"
+                  className="px-5 sm:px-7 py-3 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-amber-500/30"
                 >
                   <Heart className="w-4 h-4 fill-slate-950" />
-                  <span>Support Cause</span>
+                  <span>Contribute</span>
                 </button>
               )}
             </div>

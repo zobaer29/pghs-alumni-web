@@ -157,7 +157,9 @@ export function EventListSection({
                         <span className="px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
                           School Event
                         </span>
-                        {currentUser?.role === "ADMIN" && (
+                        {["ADMIN", "SUPER_ADMIN"].includes(
+                          currentUser?.role || "",
+                        ) && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -177,7 +179,9 @@ export function EventListSection({
                         <Sparkles size={12} />
                         <span>School Event</span>
                       </div>
-                      {currentUser?.role === "ADMIN" && (
+                      {["ADMIN", "SUPER_ADMIN"].includes(
+                        currentUser?.role || "",
+                      ) && (
                         <button
                           onClick={() => onDeleteEvent(ev.id)}
                           className="p-1.5 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-400 hover:text-rose-200 hover:bg-rose-900/60 transition-all cursor-pointer"
@@ -283,7 +287,9 @@ export function EventListSection({
                             Fundraising Campaign
                           </span>
                         </div>
-                        {currentUser?.role === "ADMIN" && (
+                        {["ADMIN", "SUPER_ADMIN"].includes(
+                          currentUser?.role || "",
+                        ) && (
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -301,7 +307,9 @@ export function EventListSection({
                         <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 text-[11px] font-bold uppercase tracking-wider">
                           Fundraising Campaign
                         </span>
-                        {currentUser?.role === "ADMIN" && (
+                        {["ADMIN", "SUPER_ADMIN"].includes(
+                          currentUser?.role || "",
+                        ) && (
                           <button
                             onClick={() => onDeleteCampaign(camp.id)}
                             className="p-1.5 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-400 hover:text-rose-200 hover:bg-rose-900/60 transition-all cursor-pointer"

@@ -263,7 +263,9 @@ export const DirectorySection: React.FC<DirectorySectionProps> = ({
                         </span>
                       )}
                     </div>
-                    {currentUser?.role === "ADMIN" && (
+                    {["ADMIN", "SUPER_ADMIN"].includes(
+                      currentUser?.role || "",
+                    ) && (
                       <button
                         onClick={() => handleDeleteUser(member.id)}
                         className="p-1 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-400 hover:text-rose-200 hover:bg-rose-900/60 transition-all shrink-0"
