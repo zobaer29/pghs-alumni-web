@@ -1,0 +1,140 @@
+{
+  "aerial": {
+    "width": 1332,
+    "height": 749,
+    "src": "/img/optimized/aerial-1332.webp",
+    "variants": [
+      {
+        "src": "/img/optimized/aerial-360.webp",
+        "width": 360
+      },
+      {
+        "src": "/img/optimized/aerial-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/img/optimized/aerial-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/img/optimized/aerial-1280.webp",
+        "width": 1280
+      },
+      {
+        "src": "/img/optimized/aerial-1332.webp",
+        "width": 1332
+      }
+    ]
+  },
+  "panorama": {
+    "width": 1280,
+    "height": 640,
+    "src": "/img/optimized/panorama-1280.webp",
+    "variants": [
+      {
+        "src": "/img/optimized/panorama-360.webp",
+        "width": 360
+      },
+      {
+        "src": "/img/optimized/panorama-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/img/optimized/panorama-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/img/optimized/panorama-1280.webp",
+        "width": 1280
+      }
+    ]
+  },
+  "heritage": {
+    "width": 720,
+    "height": 540,
+    "src": "/img/optimized/heritage-720.webp",
+    "variants": [
+      {
+        "src": "/img/optimized/heritage-360.webp",
+        "width": 360
+      },
+      {
+        "src": "/img/optimized/heritage-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/img/optimized/heritage-720.webp",
+        "width": 720
+      }
+    ]
+  },
+  "flag": {
+    "width": 4160,
+    "height": 3120,
+    "src": "/img/optimized/flag-1920.webp",
+    "variants": [
+      {
+        "src": "/img/optimized/flag-360.webp",
+        "width": 360
+      },
+      {
+        "src": "/img/optimized/flag-640.webp",
+        "width": 640
+      },
+      {
+        "src": "/img/optimized/flag-960.webp",
+        "width": 960
+      },
+      {
+        "src": "/img/optimized/flag-1280.webp",
+        "width": 1280
+      },
+      {
+        "src": "/img/optimized/flag-1600.webp",
+        "width": 1600
+      },
+      {
+        "src": "/img/optimized/flag-1920.webp",
+        "width": 1920
+      }
+    ]
+  },
+  "courtyard": {
+    "width": 594,
+    "height": 336,
+    "src": "/img/optimized/courtyard-594.webp",
+    "variants": [
+      {
+        "src": "/img/optimized/courtyard-360.webp",
+        "width": 360
+      },
+      {
+        "src": "/img/optimized/courtyard-594.webp",
+        "width": 594
+      }
+    ]
+  },
+  "crest": {
+    "width": 250,
+    "height": 250,
+    "src": "/img/optimized/crest-250.webp",
+    "variants": [
+      {
+        "src": "/img/optimized/crest-48.webp",
+        "width": 48
+      },
+      {
+        "src": "/img/optimized/crest-96.webp",
+        "width": 96
+      },
+      {
+        "src": "/img/optimized/crest-192.webp",
+        "width": 192
+      },
+      {
+        "src": "/img/optimized/crest-250.webp",
+        "width": 250
+      }
+    ]
+  }
+}

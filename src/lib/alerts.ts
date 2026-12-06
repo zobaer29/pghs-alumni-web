@@ -32,7 +32,9 @@ export const showError = async (title: string, text?: string) =>
   });
 
 export const confirmAction = async (title: string, text: string) => {
-  const result = await (await getSwal()).fire({
+  const result = await (
+    await getSwal()
+  ).fire({
     ...baseConfig,
     icon: "warning",
     title,

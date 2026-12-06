@@ -1,20 +1,28 @@
 "use client";
 
+import { RemoteImage } from "@/components/RemoteImage";
+
 import React, { useState, useRef } from "react";
-import { Upload, Image as ImageIcon, X, Loader2, Link as LinkIcon } from "lucide-react";
-import { apiUrl, parseJsonResponse } from "@/lib/api";
+import {
+  Upload,
+  Image as ImageIcon,
+  X,
+  Loader2,
+  Link as LinkIcon,
+} from "lucide-react";
+import { apiFetch as fetch, apiUrl, parseJsonResponse } from "@/lib/api";
 
 interface ImageUploaderProps {
   value: string;
   onChange: (url: string) => void;
-  token?: string;
+  canUpload?: boolean;
   label?: string;
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({
   value,
   onChange,
-  token,
+  canUpload,
   label = "Upload Image (ImgBB CDN)",
 }) => {
   const [isUploading, setIsUploading] = useState(false);
@@ -23,12 +31,21 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Compress and downscale image on canvas for fast rendering & smaller upload size
-  const compressImage = (file: File, maxWidth = 1200, maxHeight = 1200, quality = 0.75): Promise<string> => {
+  const compressImage = (
+    file: File,
+    maxWidth = 1200,
+    maxHeight = 1200,
+    quality = 0.75,
+  ): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
+          if (img.width * img.height > 20000000) {
+            reject(new Error("Choose an image up to 20 megapixels."));
+            return;
+          }
           let width = img.width;
           let height = img.height;
 
@@ -67,10 +84,17 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   };
 
   const uploadFileToImgBB = async (file: File) => {
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      setError("Choose a JPEG, PNG or WebP image up to 5 MB.");
+      return;
+    }
     setIsUploading(true);
     setError(null);
 
-    if (!token) {
+    if (!canUpload) {
       setError("Please log in before uploading an image.");
       setIsUploading(false);
       return;
@@ -88,20 +112,27 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ image: base64 }),
         });
 
-        const data = await parseJsonResponse<{ url?: string; message?: string }>(res);
+        const data = await parseJsonResponse<{
+          url?: string;
+          message?: string;
+        }>(res);
         if (!res.ok) {
-          throw new Error(data.message || `Image upload failed (${res.status}).`);
+          throw new Error(
+            data.message || `Image upload failed (${res.status}).`,
+          );
         }
         if (data.url) {
           uploadedUrl = data.url;
         }
       } catch (uploadError) {
-        const message = uploadError instanceof Error ? uploadError.message : "Image upload failed.";
+        const message =
+          uploadError instanceof Error
+            ? uploadError.message
+            : "Image upload failed.";
         setError(message);
         return;
       }
@@ -109,11 +140,17 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       if (uploadedUrl) {
         onChange(uploadedUrl);
       } else {
-        setError("The API did not return an image URL. Check its IMGBB_API_KEY configuration.");
+        setError(
+          "The API did not return an image URL. Check its IMGBB_API_KEY configuration.",
+        );
       }
     } catch (err) {
       console.error("Upload error:", err);
-      setError(err instanceof Error ? err.message : "An error occurred while uploading file.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An error occurred while uploading file.",
+      );
     } finally {
       setIsUploading(false);
     }
@@ -146,7 +183,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       {value ? (
         /* Image Preview Box */
         <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/80 max-h-48 flex items-center justify-center p-2 group">
-          <img
+          <RemoteImage
             src={value}
             alt="Uploaded preview"
             className="max-h-44 rounded-xl object-contain"
@@ -176,7 +213,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             type="file"
             ref={fileInputRef}
             onChange={handleFileChange}
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             className="hidden"
           />
           <button
@@ -200,7 +237,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         </div>
       )}
 
-      {error && <p className="mt-1 text-[11px] text-rose-400 font-medium">{error}</p>}
+      {error && (
+        <p className="mt-1 text-[11px] text-rose-400 font-medium">{error}</p>
+      )}
     </div>
   );
 };

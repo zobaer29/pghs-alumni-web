@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+const bodoni = localFont({
+  src: "../../public/fonts/bodoni-moda-medium.ttf",
+  display: "swap",
+  weight: "500",
+  variable: "--font-bodoni",
+});
+
+const jakarta = localFont({
+  src: "../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
+  display: "swap",
   variable: "--font-jakarta",
 });
 
@@ -13,7 +21,10 @@ const organizationSchema = {
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
   name: "Pirojpur Govt. High School Alumni Association",
-  alternateName: ["PGHS Alumni Association", "Pirojpur Govt High School Alumni Network"],
+  alternateName: [
+    "PGHS Alumni Association",
+    "Pirojpur Govt High School Alumni Network",
+  ],
   url: siteUrl,
   logo: `${siteUrl}/img/logo.png`,
   image: `${siteUrl}/img/school.webp`,
@@ -51,7 +62,8 @@ export const metadata: Metadata = {
     "alumni stories",
   ],
   authors: [{ name: "Pirojpur Govt. High School Alumni Association" }],
-  creator: "Pirojpur Govt. High School Alumni Association | Md Zobaer Islam ,Batch of 2019, PGHS,https://zobaer.dev",
+  creator:
+    "Pirojpur Govt. High School Alumni Association | Md Zobaer Islam ,Batch of 2019, PGHS,https://zobaer.dev",
   alternates: {
     canonical: "/",
   },
@@ -109,11 +121,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="bn" className={`${jakarta.variable} h-full antialiased dark`} suppressHydrationWarning>
-      <body className="min-h-full bg-transparent text-slate-100 font-sans selection:bg-emerald-500 selection:text-white flex flex-col" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${bodoni.variable} h-full antialiased dark`}
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-full bg-transparent text-slate-100 font-sans selection:bg-emerald-500 selection:text-white flex flex-col"
+        suppressHydrationWarning
+      >
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema).replace(/</g, "\\u003c"),
+          }}
         />
         {children}
       </body>

@@ -1,14 +1,20 @@
 "use client";
 
+import type { AuthResponse } from "@/lib/models";
 import React, { useState } from "react";
-import { X, Lock, Mail, User, GraduationCap, Phone, Briefcase, ShieldCheck } from "lucide-react";
-import { apiUrl, parseJsonResponse } from "@/lib/api";
+import { X, Lock, Mail, User as UserIcon, GraduationCap } from "lucide-react";
+import {
+  apiFetch as fetch,
+  apiUrl,
+  apiError,
+  parseJsonResponse,
+} from "@/lib/api";
 
 interface AuthModalProps {
   isOpen: boolean;
   mode: "login" | "register";
   onClose: () => void;
-  onSuccess: (userData: any) => void;
+  onSuccess: (userData: AuthResponse) => void;
   onSwitchMode: (mode: "login" | "register") => void;
 }
 
@@ -24,9 +30,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [fullName, setFullName] = useState("");
   const [batchYear, setBatchYear] = useState<number>(2015);
   const [rollNumber, setRollNumber] = useState("");
-  const [phone, setPhone] = useState("");
-  const [occupation, setOccupation] = useState("");
-  const [organization, setOrganization] = useState("");
+  const [phone] = useState("");
+  const [occupation] = useState("");
+  const [organization] = useState("");
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -36,8 +43,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     e.preventDefault();
     setIsLoading(true);
     setErrorMsg(null);
+    setSuccessMessage(null);
 
-    const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+    const endpoint =
+      mode === "login" ? "/api/auth/login" : "/api/auth/register";
     const payload =
       mode === "login"
         ? { email, password }
@@ -59,16 +68,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         body: JSON.stringify(payload),
       });
 
-      const data = await parseJsonResponse<{ error?: string }>(res);
+      const data = await parseJsonResponse<AuthResponse>(res);
 
       if (res.ok) {
-        onSuccess(data);
+        if (mode === "register") {
+          setSuccessMessage(
+            data.message ||
+              "Registration received. You can log in while awaiting approval.",
+          );
+          setPassword("");
+          onSwitchMode("login");
+          return;
+        }
+        // Confirm that the browser accepted the HttpOnly session cookie.
+        const sessionResponse = await fetch(apiUrl("/api/auth/me"), {
+          cache: "no-store",
+        });
+        if (!sessionResponse.ok) {
+          setErrorMsg(
+            sessionResponse.status === 401
+              ? "Your browser did not retain the login cookie. Allow cookies for localhost and use the same hostname for the website and API."
+              : "Login could not be confirmed. Please try again when the server is available.",
+          );
+          return;
+        }
+        const session = await parseJsonResponse<AuthResponse>(sessionResponse);
+        if (!session.user?.id) throw new Error("Invalid session response");
+        onSuccess(session);
         onClose();
       } else {
-        setErrorMsg(data.error || "অনুরোধটি ব্যর্থ হয়েছে। তথ্যগুলো পুনরায় চেক করুন।");
+        setErrorMsg(apiError(data));
       }
     } catch {
-      setErrorMsg("API server is unavailable. Start the backend on http://localhost:5000 and try again.");
+      setErrorMsg("API server is unavailable. Please try again shortly.");
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +123,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <GraduationCap className="w-7 h-7" />
           </div>
           <h3 className="text-2xl font-extrabold text-white">
-            {mode === "login" ? "Login to Alumni Portal" : "Membership Registration"}
+            {mode === "login"
+              ? "Login to Alumni Portal"
+              : "Membership Registration"}
           </h3>
           <p className="text-xs text-slate-400 mt-1">
             {mode === "login"
@@ -100,6 +134,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </p>
         </div>
 
+        {successMessage && (
+          <p role="status" className="mb-4 text-sm text-emerald-300">
+            {successMessage}
+          </p>
+        )}
         {errorMsg && (
           <div className="mb-4 p-3 rounded-xl bg-rose-950/60 border border-rose-800/60 text-rose-300 text-xs">
             {errorMsg}
@@ -111,9 +150,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {mode === "register" && (
             <>
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Full Name *
+                </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <UserIcon className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
@@ -127,21 +168,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">SSC Batch Year *</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    SSC Batch Year *
+                  </label>
                   <select
                     value={batchYear}
                     onChange={(e) => setBatchYear(Number(e.target.value))}
                     className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
                   >
-                    {Array.from({ length: 60 }, (_, i) => 2025 - i).map((yr) => (
-                      <option key={yr} value={yr}>
-                        Batch {yr}
-                      </option>
-                    ))}
+                    {Array.from({ length: 60 }, (_, i) => 2025 - i).map(
+                      (yr) => (
+                        <option key={yr} value={yr}>
+                          Batch {yr}
+                        </option>
+                      ),
+                    )}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Roll Number (Optional)</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Roll Number (Optional)
+                  </label>
                   <input
                     type="text"
                     value={rollNumber}
@@ -155,7 +202,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Email Address *
+            </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -170,7 +219,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Password *</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Password *
+            </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -192,8 +243,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {isLoading
               ? "Processing..."
               : mode === "login"
-              ? "Login"
-              : "Submit Registration"}
+                ? "Login"
+                : "Submit Registration"}
           </button>
         </form>
 
@@ -201,7 +252,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="text-center mt-6 pt-4 border-t border-slate-800/80 text-xs text-slate-400">
           {mode === "login" ? (
             <p>
-              Don't have an account?{" "}
+              Don&apos;t have an account?{" "}
               <button
                 onClick={() => onSwitchMode("register")}
                 className="text-emerald-400 font-bold hover:underline"

@@ -1,92 +1,192 @@
 "use client";
 
-import React, { useState } from "react";
-import { GraduationCap, ShieldCheck, UserCheck, LogIn, Sparkles, Menu, X, Home, MessageSquare, Users, ShieldAlert, Calendar, Landmark, Lock, User, Edit3 } from "lucide-react";
+import { RemoteImage } from "@/components/RemoteImage";
+
+import { useEffect, useState, useTransition } from "react";
+import Image from "next/image";
+import {
+  ArrowUpRight,
+  Calendar,
+  ChevronRight,
+  GraduationCap,
+  Home,
+  LogIn,
+  LogOut,
+  Menu,
+  MessageSquareQuote,
+  ShieldCheck,
+  Sparkles,
+  User,
+  Users,
+  X,
+} from "lucide-react";
+import type { CurrentUser } from "@/hooks/useHomePage";
 
 interface NavbarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onOpenAuth: (mode: "login" | "register") => void;
-  currentUser: any;
+  currentUser: CurrentUser | null;
   onLogout: () => void;
   onOpenProfile?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
+export function Navbar({
   activeTab,
   setActiveTab,
   onOpenAuth,
   currentUser,
   onLogout,
   onOpenProfile,
-}) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+}: NavbarProps) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [, startTransition] = useTransition();
 
   const navItems = [
-    { id: "home", label: "Home", icon: Home, roles: ["ANY"] },
-    { id: "about", label: "About School", icon: Landmark, roles: ["ANY"] },
-    { id: "feed", label: "Community Feed", icon: MessageSquare, roles: ["ANY"], requireAuth: true },
-    { id: "directory", label: "Alumni Directory", icon: Users, roles: ["ANY"], requireAuth: true },
-    { id: "moderation", label: "Moderation Panel", icon: ShieldAlert, roles: ["ADMIN"] },
-    { id: "events", label: "Events & Campaigns", icon: Calendar, roles: ["ANY"] },
-  ].filter((tab) => {
-    if (tab.roles.includes("ANY")) return true;
-    if (!currentUser) return false;
-    return tab.roles.includes(currentUser.role);
-  });
+    { id: "home", label: "Home", mobileIcon: Home },
+    { id: "about", label: "Our School", mobileIcon: GraduationCap },
+    { id: "directory", label: "Directory", mobileIcon: Users },
+    {
+      id: "events",
+      label: "Events & Causes",
+      mobileIcon: Calendar,
+      hasLiveDot: true,
+    },
+    { id: "feed", label: "Community Feed", mobileIcon: MessageSquareQuote },
+    ...(currentUser?.role === "ADMIN"
+      ? [
+          {
+            id: "moderation",
+            label: "Admin Panel",
+            mobileIcon: ShieldCheck,
+            badge: "Admin",
+          },
+        ]
+      : []),
+  ];
 
-  const handleMobileNavClick = (tabId: string) => {
-    setActiveTab(tabId);
-    setMobileMenuOpen(false);
+  // Dynamic scroll listener
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 15);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Keyboard navigation & responsive listener
+  useEffect(() => {
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const handleResize = () => {
+      if (window.innerWidth > 840) setOpen(false);
+    };
+    window.addEventListener("keydown", handleKeydown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.removeEventListener("keydown", handleKeydown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
+  // Body scroll lock on mobile drawer open
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  const go = (tab: string) => {
+    setOpen(false);
+    if (activeTab !== tab) {
+      startTransition(() => {
+        setActiveTab(tab);
+      });
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  return (
-    <header className="sticky top-0 z-50 backdrop-blur-3xl backdrop-saturate-150 bg-slate-950/65 border-b border-white/10 shadow-[0_8px_30px_rgba(2,6,23,0.35)] select-none">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between flex-nowrap gap-2">
-        {/* Brand Logo */}
-        <div 
-          onClick={() => setActiveTab("home")} 
-          className="flex items-center gap-2.5 cursor-pointer group shrink-0 whitespace-nowrap"
-        >
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl  flex items-center justify-center overflow-hidden">
-            <img src="/img/logo.png" alt="Pirojpur Govt. High School logo" className="w-full h-full object-cover" />
-          </div>
-          <div className="hidden lg:block">
-            <h1 className="text-sm sm:text-base font-extrabold text-white tracking-tight whitespace-nowrap">
-              PGHS
-            </h1>
-            <p className="text-[15px] text-slate-400 flex items-center gap-1 font-medium whitespace-nowrap">
-              Alumni Association Network <Sparkles className="w-3 h-3 text-emerald-400 inline animate-pulse" />
-            </p>
-          </div>
-          <div className="lg:hidden block">
-            <h1 className="text-sm font-extrabold text-white tracking-tight whitespace-nowrap">
-              PGHS Alumni
-            </h1>
-          </div>
-        </div>
+  const userDisplayName =
+    currentUser?.profile?.fullName?.trim() ||
+    currentUser?.email?.split("@")[0] ||
+    "Alumni Member";
 
-        {/* Desktop Navigation Links (Single Line Desktop Experience) */}
-        <nav className="hidden md:flex items-center gap-1.5 bg-white/[0.06] p-1.5 rounded-2xl border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_24px_rgba(2,6,23,0.2)] shrink-0 whitespace-nowrap">
-          {navItems.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            const isLocked = tab.requireAuth && !currentUser;
+  const userInitials = (userDisplayName || "A")
+    .split(" ")
+    .map((n: string) => n[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  const userBatchYear = currentUser?.profile?.batchYear;
+
+  return (
+    <header className={`site-header ${scrolled ? "scrolled" : ""}`}>
+      <div className="site-container header-inner">
+        {/* Brand Crest & Monogram */}
+        <button
+          className="brand cursor-pointer group flex items-center gap-3 select-none text-left"
+          onClick={() => go("home")}
+          aria-label="Pirojpur Govt. High School Alumni Home"
+        >
+          <div className="relative shrink-0">
+            <div className="w-10 h-10 rounded-full ">
+              <Image
+                src="/img/optimized/crest-96.webp"
+                width={38}
+                height={38}
+                alt="PGHS Crest"
+                priority
+                unoptimized
+                className="w-full h-full rounded-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-slate-950 shadow-xs shadow-emerald-500/60" />
+          </div>
+          <span className="flex flex-col">
+            <strong className="text-[15px] sm:text-base font-extrabold tracking-tight text-white group-hover:text-emerald-300 transition-colors leading-tight">
+              PGHS<span className="brand-accent text-emerald-400"> Alumni</span>
+            </strong>
+            <small className="text-[8.5px] font-bold tracking-[0.14em] text-slate-400 uppercase mt-0.5 font-mono">
+              PIROJPUR GOVT. HIGH SCHOOL • EST. 1909
+            </small>
+          </span>
+        </button>
+
+        {/* Clean, Refined Desktop Navigation */}
+        <nav
+          className="desktop-nav flex items-center gap-1 lg:gap-2"
+          aria-label="Main navigation"
+        >
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
             return (
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 xl:px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all duration-200 shrink-0 whitespace-nowrap ${
+                key={item.id}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => go(item.id)}
+                className={`relative px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 cursor-pointer select-none ${
                   isActive
-                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/25"
-                    : "text-slate-300 hover:text-white hover:bg-white/10"
+                    ? "text-white bg-emerald-500/15 border border-emerald-500/35 shadow-sm shadow-emerald-500/20 font-bold"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.06] border border-transparent"
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? "text-white" : "text-emerald-500"}`} />
-                <span>{tab.label}</span>
-                {isLocked && (
-                  <span title="Login Required">
-                    <Lock className="w-3 h-3 text-amber-400 opacity-80" />
+                <span>{item.label}</span>
+                {item.hasLiveDot && (
+                  <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400 animate-pulse" />
+                )}
+                {item.badge && (
+                  <span className="ml-1.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase font-mono">
+                    {item.badge}
                   </span>
                 )}
               </button>
@@ -94,219 +194,287 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Desktop User Account / Auth Actions */}
-        <div className="hidden md:flex items-center gap-2 shrink-0 whitespace-nowrap">
-          {currentUser ? (
-            <div className="flex items-center gap-2">
-              <div 
-                onClick={() => onOpenProfile && onOpenProfile()}
-                className="flex items-center gap-2 bg-white/[0.06] border border-emerald-400/35 px-3 py-1.5 rounded-2xl shadow-[0_6px_20px_rgba(2,6,23,0.2)] cursor-pointer hover:bg-white/10 hover:border-emerald-300/60 transition-all group"
-                title="View & Edit Full Alumni Profile"
-              >
-                <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-bold flex items-center justify-center text-xs shadow-sm shrink-0 overflow-hidden">
-                  {currentUser.profile?.photoUrl ? (
-                    <img src={currentUser.profile.photoUrl} alt="Avatar" className="w-full h-full object-cover" />
-                  ) : (
-                    currentUser.profile?.fullName?.charAt(0) || "U"
-                  )}
-                </div>
-                <div className="text-left max-w-[120px] truncate">
-                  <div className="text-xs font-bold text-slate-200 truncate flex items-center gap-1 group-hover:text-emerald-300 transition-colors">
-                    {currentUser.profile?.fullName}
-                    {currentUser.profile?.verifiedAlumni && (
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+        {/* Header Action Buttons (Right) */}
+        <div className="header-actions flex items-center gap-2 sm:gap-3">
+          <div className="header-desktop-actions flex items-center gap-2">
+            {currentUser ? (
+              <>
+                <button
+                  className="group flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-white/10 hover:border-emerald-500/40 text-xs text-slate-200 cursor-pointer shadow-sm transition-all"
+                  onClick={onOpenProfile}
+                  title="View your alumni profile"
+                >
+                  <div className="w-6 h-6 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-black text-[10px] overflow-hidden border border-emerald-400/40 shrink-0">
+                    {currentUser.profile?.photoUrl ? (
+                      <RemoteImage
+                        src={currentUser.profile.photoUrl}
+                        alt={userDisplayName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{userInitials}</span>
                     )}
                   </div>
-                  <div className="text-[9px] text-emerald-500 font-mono uppercase tracking-wider font-semibold">
-                    {currentUser.role}
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={onLogout}
-                className="text-xs font-semibold text-rose-400 hover:text-rose-200 px-3 py-1.5 rounded-xl bg-rose-950 border border-rose-800/40 hover:bg-rose-900/60 transition-all shadow-sm shrink-0 whitespace-nowrap"
-              >
-                Logout
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-              <button
-                onClick={() => onOpenAuth("login")}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-rose-200 hover:text-white bg-rose-500/10 border border-rose-400/30 hover:bg-rose-500/20 hover:border-rose-300/60 transition-all shadow-sm whitespace-nowrap"
-              >
-                <LogIn className="w-3.5 h-3.5 text-rose-400" />
-                Login
-              </button>
-              <button
-                onClick={() => onOpenAuth("register")}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500/90 to-teal-500/90 hover:from-emerald-400 hover:to-teal-400 shadow-[0_8px_20px_rgba(16,185,129,0.22)] transition-all whitespace-nowrap"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                Register
-              </button>
-            </div>
-          )}
-        </div>
+                  <span className="font-semibold text-slate-200 group-hover:text-white max-w-[110px] truncate">
+                    {userDisplayName.split(" ")[0]}
+                  </span>
+                  {userBatchYear && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/50 font-mono font-bold">
+                      &apos;{String(userBatchYear).slice(-2)}
+                    </span>
+                  )}
+                </button>
 
-        {/* Mobile Header Buttons (Avatar Profile Trigger & Hamburger Menu) */}
-        <div className="flex items-center md:hidden gap-2">
-          {currentUser && (
-            <button
-              onClick={() => onOpenProfile && onOpenProfile()}
-              className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-bold flex items-center justify-center text-xs shadow-md border border-emerald-400/40 overflow-hidden active:scale-95 transition-transform"
-              title="View & Edit Full Alumni Profile"
-            >
-              {currentUser.profile?.photoUrl ? (
-                <img src={currentUser.profile.photoUrl} alt="Avatar" className="w-full h-full object-cover" />
-              ) : (
-                currentUser.profile?.fullName?.charAt(0) || "U"
-              )}
-            </button>
-          )}
+                <button
+                  className="p-2 rounded-full bg-slate-900/80 hover:bg-rose-950/60 border border-white/10 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 transition-all cursor-pointer text-xs"
+                  onClick={onLogout}
+                  title="Sign out of account"
+                  aria-label="Log Out"
+                >
+                  <LogOut size={14} />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all flex items-center gap-1.5 cursor-pointer border border-transparent hover:border-white/10"
+                  onClick={() => onOpenAuth("login")}
+                >
+                  <LogIn size={13} className="text-emerald-400" />
+                  <span>Log In</span>
+                </button>
+                <button
+                  className="px-4 py-1.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-md shadow-emerald-500/25 transition-all flex items-center gap-1.5 hover:shadow-emerald-500/40 hover:-translate-y-0.5 cursor-pointer"
+                  onClick={() => onOpenAuth("register")}
+                >
+                  <span>Join Network</span>
+                  <ArrowUpRight size={13} />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Mobile Menu Toggle Button */}
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2.5 rounded-2xl bg-white/[0.06] border border-white/10 text-slate-200 hover:text-white hover:bg-white/10 transition-all shadow-[0_6px_18px_rgba(2,6,23,0.25)]"
-            aria-label="Toggle Navigation Menu"
+            className="menu-toggle cursor-pointer"
+            aria-expanded={open}
+            aria-controls="mobile-navigation"
+            aria-label={open ? "Close navigation" : "Open navigation"}
+            onClick={() => setOpen(!open)}
           >
-            {mobileMenuOpen ? <X className="w-6 h-6 text-rose-400" /> : <Menu className="w-6 h-6 text-emerald-400" />}
+            <div className="relative w-5 h-5 flex items-center justify-center">
+              <span
+                className={`absolute transition-all duration-300 ease-out transform ${
+                  open
+                    ? "rotate-90 opacity-0 scale-75"
+                    : "rotate-0 opacity-100 scale-100"
+                }`}
+              >
+                <Menu size={20} />
+              </span>
+              <span
+                className={`absolute transition-all duration-300 ease-out transform ${
+                  open
+                    ? "rotate-0 opacity-100 scale-100"
+                    : "-rotate-90 opacity-0 scale-75"
+                }`}
+              >
+                <X size={20} />
+              </span>
+            </div>
           </button>
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer Overlay */}
-      {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-x-0 top-16 sm:top-20 z-40 bg-slate-950/75 backdrop-blur-3xl backdrop-saturate-150 border-b border-white/10 p-6 space-y-6 shadow-[0_16px_40px_rgba(2,6,23,0.45)] animate-in slide-in-from-top duration-300 max-h-[calc(100vh-70px)] overflow-y-auto">
-          {/* User Profile Card on Mobile */}
-          {currentUser ? (
-            <div className="bg-white/[0.06] border border-emerald-400/30 p-4 rounded-2xl space-y-3 shadow-[0_10px_28px_rgba(2,6,23,0.25)]">
-              <div 
-                onClick={() => {
-                  if (onOpenProfile) onOpenProfile();
-                  setMobileMenuOpen(false);
-                }}
-                className="flex items-center justify-between cursor-pointer group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-bold flex items-center justify-center text-sm shadow-md overflow-hidden border border-emerald-400/30 shrink-0">
+      {/* Mobile Backdrop Overlay */}
+      <div
+        className={`mobile-nav-backdrop ${open ? "open" : ""}`}
+        onClick={() => setOpen(false)}
+        aria-hidden="true"
+      />
+
+      {/* Mobile Navigation Drawer with Smooth Slide & Blur */}
+      <div
+        className={`mobile-nav-wrapper ${open ? "open" : ""}`}
+        aria-hidden={!open}
+      >
+        <div className="mobile-nav-inner">
+          <nav
+            id="mobile-navigation"
+            className="mobile-nav-content"
+            aria-label="Mobile navigation"
+          >
+            {/* If logged in, show user profile card in mobile header */}
+            {currentUser ? (
+              <div className="p-3 mb-2 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-emerald-500/25 flex items-center justify-between gap-3 shadow-lg">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-sm shrink-0 border border-emerald-400/50 overflow-hidden">
                     {currentUser.profile?.photoUrl ? (
-                      <img src={currentUser.profile.photoUrl} alt="Avatar" className="w-full h-full object-cover" />
+                      <RemoteImage
+                        src={currentUser.profile.photoUrl}
+                        alt={userDisplayName}
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
-                      currentUser.profile?.fullName?.charAt(0) || "U"
+                      <span>{userInitials}</span>
                     )}
                   </div>
-                  <div>
-                    <div className="text-sm font-bold text-white flex items-center gap-1.5 group-hover:text-emerald-300 transition-colors">
-                      {currentUser.profile?.fullName}
-                      {currentUser.profile?.verifiedAlumni && (
-                        <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white truncate">
+                      {userDisplayName}
+                    </p>
+                    <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5">
+                      <span>
+                        {userBatchYear
+                          ? `SSC Batch ${userBatchYear}`
+                          : "PGHS Alumni"}
+                      </span>
+                      {currentUser.role === "ADMIN" && (
+                        <span className="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.2 rounded border border-amber-500/30 uppercase font-extrabold">
+                          Admin
+                        </span>
                       )}
-                    </div>
-                    <div className="text-xs text-emerald-400 font-mono uppercase font-semibold">
-                      Role: {currentUser.role}
-                    </div>
+                    </p>
                   </div>
                 </div>
-
-                <div className="p-2 rounded-xl bg-slate-800 text-emerald-400 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
-                  <Edit3 className="w-4 h-4" />
-                </div>
-              </div>
-
-              {/* Action Buttons inside User Mobile Card */}
-              <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80">
                 <button
                   onClick={() => {
-                    if (onOpenProfile) onOpenProfile();
-                    setMobileMenuOpen(false);
+                    setOpen(false);
+                    onOpenProfile?.();
                   }}
-                  className="py-2.5 px-3 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-900/80 transition-all shadow-sm"
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-white/10 shrink-0 cursor-pointer"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-emerald-400" />
-                  Edit Profile
-                </button>
-                <button
-                  onClick={() => {
-                    onLogout();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="py-2.5 px-3 rounded-xl bg-rose-950/50 border border-rose-800/50 text-rose-400 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-rose-900/60 transition-all shadow-sm"
-                >
-                  Logout
+                  Profile
                 </button>
               </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => {
-                  onOpenAuth("login");
-                  setMobileMenuOpen(false);
-                }}
-                className="py-3 px-4 rounded-2xl bg-white/[0.06] border border-white/10 text-slate-200 font-bold text-xs flex items-center justify-center gap-2 shadow-md hover:bg-white/10 transition-all"
-              >
-                <LogIn className="w-4 h-4 text-emerald-400" />
-                Login
-              </button>
-              <button
-                onClick={() => {
-                  onOpenAuth("register");
-                  setMobileMenuOpen(false);
-                }}
-                className="py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25"
-              >
-                <UserCheck className="w-4 h-4" />
-                Register
-              </button>
-            </div>
-          )}
-
-          {/* Nav Items List */}
-          <div className="space-y-2 border-t border-slate-800/80 pt-4">
-            {currentUser && (
-              <button
-                onClick={() => {
-                  if (onOpenProfile) onOpenProfile();
-                  setMobileMenuOpen(false);
-                }}
-                className="w-full py-3.5 px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-between bg-gradient-to-r from-emerald-950/90 to-teal-950/90 text-emerald-300 border border-emerald-500/40 shadow-md active:scale-98 transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <User className="w-5 h-5 text-emerald-400" />
-                  <span>My Alumni Profile</span>
+            ) : (
+              <div className="p-3 mb-2 rounded-2xl bg-emerald-950/30 border border-emerald-500/20 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-white">
+                    PGHS Alumni Network
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    Pirojpur Govt. High School • Est. 1909
+                  </p>
                 </div>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/30 flex items-center gap-1">
-                  <Edit3 className="w-3 h-3" /> Update
-                </span>
-              </button>
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenAuth("register");
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-md cursor-pointer shrink-0"
+                >
+                  Join Free
+                </button>
+              </div>
             )}
 
-            {navItems.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              const isLocked = tab.requireAuth && !currentUser;
+            {/* Mobile Nav list items */}
+            {navItems.map((item, index) => {
+              const Icon = item.mobileIcon;
+              const isActive = activeTab === item.id;
               return (
                 <button
-                  key={tab.id}
-                  onClick={() => handleMobileNavClick(tab.id)}
-                  className={`w-full py-3.5 px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-between transition-all ${
+                  key={item.id}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => go(item.id)}
+                  className={`cursor-pointer w-full flex items-center justify-between p-3 rounded-xl transition-all ${
                     isActive
-                      ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25"
-                      : "bg-slate-900/60 text-slate-300 hover:bg-slate-800 border border-slate-800/60"
+                      ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300 font-bold"
+                      : "text-slate-300 hover:bg-white/5 border-transparent"
                   }`}
+                  tabIndex={open ? 0 : -1}
                 >
-                  <div className="flex items-center gap-3">
-                    <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-emerald-400"}`} />
-                    <span>{tab.label}</span>
-                  </div>
-                  {isLocked && <Lock className="w-4 h-4 text-amber-400 opacity-80" />}
+                  <span className="flex items-center gap-3">
+                    <span className="text-[10px] font-mono text-emerald-400 font-extrabold bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30">
+                      0{index + 1}
+                    </span>
+                    <Icon
+                      size={16}
+                      className={
+                        isActive ? "text-emerald-400" : "text-slate-400"
+                      }
+                    />
+                    <span className="text-sm">{item.label}</span>
+                    {item.badge && (
+                      <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 uppercase">
+                        {item.badge}
+                      </span>
+                    )}
+                  </span>
+                  <ChevronRight
+                    size={16}
+                    className={isActive ? "text-emerald-400" : "text-slate-500"}
+                  />
                 </button>
               );
             })}
-          </div>
+
+            {/* Mobile Auth actions footer */}
+            <div className="pt-3 border-t border-white/10 mt-2 flex flex-col gap-2">
+              {currentUser ? (
+                <>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      onOpenProfile?.();
+                    }}
+                    className="cursor-pointer flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-white/10 text-emerald-400 text-sm font-semibold"
+                    tabIndex={open ? 0 : -1}
+                  >
+                    <span className="flex items-center gap-2">
+                      <User size={16} /> My Full Profile
+                    </span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      onLogout();
+                    }}
+                    className="cursor-pointer flex items-center justify-between p-3 rounded-xl bg-rose-950/20 border border-rose-900/30 text-rose-400 hover:text-rose-300 text-sm font-semibold"
+                    tabIndex={open ? 0 : -1}
+                  >
+                    <span className="flex items-center gap-2">
+                      <LogOut size={16} /> Sign Out of Alumni Account
+                    </span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      onOpenAuth("login");
+                    }}
+                    className="cursor-pointer flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-white/10 text-slate-200 text-sm font-semibold"
+                    tabIndex={open ? 0 : -1}
+                  >
+                    <span className="flex items-center gap-2">
+                      <LogIn size={16} className="text-emerald-400" /> Member
+                      Login
+                    </span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      onOpenAuth("register");
+                    }}
+                    className="cursor-pointer flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-bold shadow-lg shadow-emerald-600/30"
+                    tabIndex={open ? 0 : -1}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Sparkles size={16} /> Join Alumni Network
+                    </span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                </>
+              )}
+            </div>
+          </nav>
         </div>
-      )}
+      </div>
     </header>
   );
-};
-
+}

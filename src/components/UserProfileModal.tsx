@@ -1,15 +1,33 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { X, User, ShieldCheck, Mail, Phone, MapPin, Briefcase, GraduationCap, Globe, Link, Camera, Edit3, Save, Sparkles, Check, Lock, Award, HeartHandshake } from "lucide-react";
-import { apiUrl, parseJsonResponse } from "@/lib/api";
+import { RemoteImage } from "@/components/RemoteImage";
+
+import type { User, Profile } from "@/lib/models";
+import React, { useState } from "react";
+import {
+  X,
+  User as UserIcon,
+  ShieldCheck,
+  Mail,
+  Phone,
+  Briefcase,
+  GraduationCap,
+  Globe,
+  Link,
+  Edit3,
+  Save,
+  Sparkles,
+  Award,
+  HeartHandshake,
+} from "lucide-react";
+import { apiFetch as fetch, apiUrl, parseJsonResponse } from "@/lib/api";
 import { ImageUploader } from "./ImageUploader";
 
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currentUser: any;
-  onUpdateUser: (updatedUser: any) => void;
+  currentUser: User | null;
+  onUpdateUser: (updatedUser: User) => void;
   readOnly?: boolean;
 }
 
@@ -23,61 +41,46 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [activeTab, setActiveTab] = useState<"view" | "edit">("view");
 
   const profile = currentUser?.profile || {};
-  const token = currentUser?.token;
+  const memberId = currentUser?.id;
 
   // Editable Form States
   const [fullName, setFullName] = useState(profile.fullName || "");
-  const [batchYear, setBatchYear] = useState<number | string>(profile.batchYear || 2020);
+  const [batchYear, setBatchYear] = useState<number | string>(
+    profile.batchYear || 2020,
+  );
   const [rollNumber, setRollNumber] = useState(profile.rollNumber || "");
   const [bio, setBio] = useState(profile.bio || "");
   const [photoUrl, setPhotoUrl] = useState(profile.photoUrl || "");
-  const [coverPhotoUrl, setCoverPhotoUrl] = useState(profile.coverPhotoUrl || "");
+  const [coverPhotoUrl, setCoverPhotoUrl] = useState(
+    profile.coverPhotoUrl || "",
+  );
   const [occupation, setOccupation] = useState(profile.occupation || "");
   const [organization, setOrganization] = useState(profile.organization || "");
   const [city, setCity] = useState(profile.city || "");
   const [country, setCountry] = useState(profile.country || "");
   const [skills, setSkills] = useState<string>(
-    Array.isArray(profile.skills) ? profile.skills.join(", ") : ""
+    Array.isArray(profile.skills) ? profile.skills.join(", ") : "",
   );
   const [linkedinUrl, setLinkedinUrl] = useState(profile.linkedinUrl || "");
   const [facebookUrl, setFacebookUrl] = useState(profile.facebookUrl || "");
   const [phone, setPhone] = useState(profile.phone || "");
   const [isMentor, setIsMentor] = useState<boolean>(Boolean(profile.isMentor));
-  const [hidePhone, setHidePhone] = useState<boolean>(profile.hidePhone !== false);
-  const [hideEmail, setHideEmail] = useState<boolean>(profile.hideEmail !== false);
+  const [hidePhone, setHidePhone] = useState<boolean>(
+    profile.hidePhone !== false,
+  );
+  const [hideEmail, setHideEmail] = useState<boolean>(
+    profile.hideEmail !== false,
+  );
 
   const [isSaving, setIsSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (currentUser?.profile) {
-      const p = currentUser.profile;
-      setFullName(p.fullName || "");
-      setBatchYear(p.batchYear || 2020);
-      setRollNumber(p.rollNumber || "");
-      setBio(p.bio || "");
-      setPhotoUrl(p.photoUrl || "");
-      setCoverPhotoUrl(p.coverPhotoUrl || "");
-      setOccupation(p.occupation || "");
-      setOrganization(p.organization || "");
-      setCity(p.city || "");
-      setCountry(p.country || "");
-      setSkills(Array.isArray(p.skills) ? p.skills.join(", ") : "");
-      setLinkedinUrl(p.linkedinUrl || "");
-      setFacebookUrl(p.facebookUrl || "");
-      setPhone(p.phone || "");
-      setIsMentor(Boolean(p.isMentor));
-      setHidePhone(p.hidePhone !== false);
-      setHideEmail(p.hideEmail !== false);
-    }
-  }, [currentUser]);
-
   if (!isOpen || !currentUser) return null;
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!memberId) return;
 
     setIsSaving(true);
     setSuccessMessage(null);
@@ -88,7 +91,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           fullName,
@@ -101,7 +103,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           organization,
           city,
           country,
-          skills: skills ? skills.split(",").map((s) => s.trim()).filter(Boolean) : [],
+          skills: skills
+            ? skills
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [],
           linkedinUrl,
           facebookUrl,
           phone,
@@ -111,7 +118,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         }),
       });
 
-      const data = await parseJsonResponse<{ user?: { profile?: any }; message?: string }>(res);
+      const data = await parseJsonResponse<{
+        user?: { profile?: Profile };
+        message?: string;
+      }>(res);
 
       if (res.ok && data.user) {
         setSuccessMessage("Your alumni profile has been updated successfully!");
@@ -123,7 +133,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       } else {
         setErrorMessage(data.message || "Failed to update profile.");
       }
-    } catch (err) {
+    } catch {
       setErrorMessage("Unable to connect to the server.");
     } finally {
       setIsSaving(false);
@@ -144,7 +154,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         {/* Cover Photo Header */}
         <div className="relative h-48 sm:h-64 w-full bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 overflow-hidden">
           {coverPhotoUrl ? (
-            <img src={coverPhotoUrl} alt="Cover" className="w-full h-full object-cover" />
+            <RemoteImage
+              src={coverPhotoUrl}
+              alt="Cover"
+              className="w-full h-full object-cover"
+            />
           ) : (
             <div className="w-full h-full bg-gradient-to-r from-emerald-900/40 via-teal-900/30 to-slate-900 border-b border-emerald-900/30 flex items-center justify-center text-slate-600 text-xs font-mono">
               Pirojpur Govt. High School Alumni Member
@@ -160,7 +174,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-br from-emerald-500 via-teal-600 to-teal-800 p-1 shadow-2xl shrink-0">
                 <div className="w-full h-full rounded-[22px] bg-slate-950 overflow-hidden flex items-center justify-center">
                   {photoUrl ? (
-                    <img src={photoUrl} alt={fullName} className="w-full h-full object-cover" />
+                    <RemoteImage
+                      src={photoUrl}
+                      alt={fullName}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <span className="text-4xl sm:text-5xl font-extrabold text-emerald-400">
                       {fullName?.charAt(0) || "A"}
@@ -201,7 +219,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             {!readOnly && (
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setActiveTab(activeTab === "view" ? "edit" : "view")}
+                  onClick={() =>
+                    setActiveTab(activeTab === "view" ? "edit" : "view")
+                  }
                   className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-500/20 transition-all"
                 >
                   {activeTab === "view" ? (
@@ -210,7 +230,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     </>
                   ) : (
                     <>
-                      <User className="w-4 h-4" /> View Profile Card
+                      <UserIcon className="w-4 h-4" /> View Profile Card
                     </>
                   )}
                 </button>
@@ -222,11 +242,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           <div className="flex flex-wrap items-center gap-3 pt-2">
             {profile.isMentor && (
               <span className="px-3 py-1 rounded-xl bg-teal-950 border border-teal-800 text-teal-300 text-xs font-bold flex items-center gap-1.5">
-                <HeartHandshake className="w-4 h-4 text-teal-400" /> Active Career Mentor
+                <HeartHandshake className="w-4 h-4 text-teal-400" /> Active
+                Career Mentor
               </span>
             )}
             <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-medium flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-emerald-400" /> Account Status: <strong className="text-emerald-400 uppercase">{currentUser.status}</strong>
+              <Award className="w-4 h-4 text-emerald-400" /> Account Status:{" "}
+              <strong className="text-emerald-400 uppercase">
+                {currentUser.status}
+              </strong>
             </span>
           </div>
         </div>
@@ -258,16 +282,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   <div className="space-y-3 text-xs text-slate-300">
                     <div className="flex justify-between border-b border-slate-800/60 pb-2">
                       <span className="text-slate-400">School:</span>
-                      <span className="font-semibold text-white">Pirojpur Govt. High School</span>
+                      <span className="font-semibold text-white">
+                        Pirojpur Govt. High School
+                      </span>
                     </div>
                     <div className="flex justify-between border-b border-slate-800/60 pb-2">
-                      <span className="text-slate-400">SSC Graduation Batch:</span>
-                      <span className="font-bold text-emerald-400">Batch {batchYear}</span>
+                      <span className="text-slate-400">
+                        SSC Graduation Batch:
+                      </span>
+                      <span className="font-bold text-emerald-400">
+                        Batch {batchYear}
+                      </span>
                     </div>
                     {rollNumber && (
                       <div className="flex justify-between border-b border-slate-800/60 pb-2">
-                        <span className="text-slate-400">Class Roll / Identity:</span>
-                        <span className="font-semibold text-slate-200">{rollNumber}</span>
+                        <span className="text-slate-400">
+                          Class Roll / Identity:
+                        </span>
+                        <span className="font-semibold text-slate-200">
+                          {rollNumber}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -280,17 +314,27 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </h4>
                   <div className="space-y-3 text-xs text-slate-300">
                     <div className="flex justify-between border-b border-slate-800/60 pb-2">
-                      <span className="text-slate-400">Current Occupation:</span>
-                      <span className="font-semibold text-white">{occupation || "Not specified"}</span>
+                      <span className="text-slate-400">
+                        Current Occupation:
+                      </span>
+                      <span className="font-semibold text-white">
+                        {occupation || "Not specified"}
+                      </span>
                     </div>
                     <div className="flex justify-between border-b border-slate-800/60 pb-2">
-                      <span className="text-slate-400">Organization / Firm:</span>
-                      <span className="font-semibold text-slate-200">{organization || "Not specified"}</span>
+                      <span className="text-slate-400">
+                        Organization / Firm:
+                      </span>
+                      <span className="font-semibold text-slate-200">
+                        {organization || "Not specified"}
+                      </span>
                     </div>
                     <div className="flex justify-between border-b border-slate-800/60 pb-2">
                       <span className="text-slate-400">Location:</span>
                       <span className="font-semibold text-slate-200">
-                        {city || country ? `${city || ""}${city && country ? ", " : ""}${country || ""}` : "Not specified"}
+                        {city || country
+                          ? `${city || ""}${city && country ? ", " : ""}${country || ""}`
+                          : "Not specified"}
                       </span>
                     </div>
                   </div>
@@ -378,13 +422,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <ImageUploader
                   value={photoUrl}
                   onChange={setPhotoUrl}
-                  token={token}
+                  canUpload={Boolean(memberId)}
                   label="Profile Avatar Photo"
                 />
                 <ImageUploader
                   value={coverPhotoUrl}
                   onChange={setCoverPhotoUrl}
-                  token={token}
+                  canUpload={Boolean(memberId)}
                   label="Profile Cover Banner Photo"
                 />
               </div>
@@ -413,11 +457,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     onChange={(e) => setBatchYear(Number(e.target.value))}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
                   >
-                    {Array.from({ length: 60 }, (_, i) => 2025 - i).map((yr) => (
-                      <option key={yr} value={yr}>
-                        Batch {yr}
-                      </option>
-                    ))}
+                    {Array.from({ length: 60 }, (_, i) => 2025 - i).map(
+                      (yr) => (
+                        <option key={yr} value={yr}>
+                          Batch {yr}
+                        </option>
+                      ),
+                    )}
                   </select>
                 </div>
 
@@ -565,10 +611,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <HeartHandshake className="w-4 h-4 text-emerald-400" /> Offer Career Mentorship
+                    <HeartHandshake className="w-4 h-4 text-emerald-400" />{" "}
+                    Offer Career Mentorship
                   </h4>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Show a "Mentoring Available" badge to guide junior students and batchmates.
+                    Show a &quot;Mentoring Available&quot; badge to guide junior
+                    students and batchmates.
                   </p>
                 </div>
                 <input
@@ -579,6 +627,27 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 />
               </div>
 
+              <fieldset className="space-y-3 rounded-xl border border-slate-700 p-4">
+                <legend className="px-2 text-sm font-semibold text-white">
+                  Contact privacy
+                </legend>
+                <label className="flex gap-2 text-sm text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={hideEmail}
+                    onChange={(event) => setHideEmail(event.target.checked)}
+                  />
+                  Hide email from other members
+                </label>
+                <label className="flex gap-2 text-sm text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={hidePhone}
+                    onChange={(event) => setHidePhone(event.target.checked)}
+                  />
+                  Hide phone from other members
+                </label>
+              </fieldset>
               {/* Save Form Action Buttons */}
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
                 <button

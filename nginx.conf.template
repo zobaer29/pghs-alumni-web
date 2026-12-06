@@ -1,0 +1,31 @@
+limit_req_zone $binary_remote_addr zone=api_requests:10m rate=10r/s;
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+    include /etc/nginx/security-headers.conf;
+    client_max_body_size 7m;
+    client_body_timeout 10s;
+    client_header_timeout 10s;
+    keepalive_timeout 15s;
+    set_real_ip_from ${TRUSTED_PROXY_CIDR};
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+
+    location /api/ {
+        limit_req zone=api_requests burst=20 nodelay;
+        limit_req_status 429;
+        proxy_pass http://api:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+    location /_next/static/ { expires 1y; try_files $uri =404; }
+    location ~ \.conf$ { return 404; }
+    location / { try_files $uri $uri.html $uri/ =404; }
+    error_page 404 /404.html;
+}

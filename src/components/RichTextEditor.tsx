@@ -1,7 +1,19 @@
 "use client";
 
+import { safeHtml } from "@/lib/safe-html";
 import React, { useRef, useEffect } from "react";
-import { Bold, Italic, Underline, Heading, List, ListOrdered, Quote, Link as LinkIcon, RemoveFormatting, Sparkles } from "lucide-react";
+import {
+  Bold,
+  Italic,
+  Underline,
+  Heading,
+  List,
+  ListOrdered,
+  Quote,
+  Link as LinkIcon,
+  RemoveFormatting,
+  Sparkles,
+} from "lucide-react";
 
 interface RichTextEditorProps {
   value: string;
@@ -25,7 +37,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     if (editorRef.current && editorRef.current.innerHTML !== value) {
       // Only set innerHTML if content meaningfully differs (e.g. initial load or reset)
       if (value === "" || !editorRef.current.contains(document.activeElement)) {
-        editorRef.current.innerHTML = value || "";
+        editorRef.current.innerHTML = safeHtml(value || "");
       }
     }
   }, [value]);
@@ -38,8 +50,11 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   };
 
   const handleInsertLink = () => {
-    const url = prompt("Enter Link URL (e.g. https://example.com):", "https://");
-    if (url && url !== "https://") {
+    const url = prompt(
+      "Enter Link URL (e.g. https://example.com):",
+      "https://",
+    );
+    if (url && /^https?:\/\//i.test(url) && url !== "https://") {
       exec("createLink", url);
     }
   };
@@ -167,6 +182,15 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         <div
           ref={editorRef}
           contentEditable
+          onPaste={(event) => {
+            event.preventDefault();
+            document.execCommand(
+              "insertText",
+              false,
+              event.clipboardData.getData("text/plain"),
+            );
+          }}
+          onDrop={(event) => event.preventDefault()}
           onInput={() => {
             if (editorRef.current) {
               onChange(editorRef.current.innerHTML);

@@ -1,68 +1,174 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { RemoteImage } from "@/components/RemoteImage";
+
+import type { User, Post } from "@/lib/models";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { confirmAction, showError, showSuccess } from "@/lib/alerts";
-import { apiUrl, parseJsonResponse } from "@/lib/api";
-import { Image as ImageIcon, Send, ShieldCheck, Clock, RefreshCw, Sparkles, MessageCircle, Trash2, Lock, LogIn, LoaderCircle } from "lucide-react";
+import { apiFetch as fetch, apiUrl, parseJsonResponse } from "@/lib/api";
+import {
+  Image as ImageIcon,
+  Send,
+  ShieldCheck,
+  Clock,
+  RefreshCw,
+  Sparkles,
+  MessageCircle,
+  Trash2,
+  Pencil,
+  Lock,
+  LogIn,
+  LoaderCircle,
+} from "lucide-react";
 import { ImageUploader } from "./ImageUploader";
 
 interface FeedSectionProps {
-  currentUser: any;
+  currentUser: User | null;
   onRequireLogin: () => void;
-  onOpenAuthorProfile?: (author: any) => void;
+  onOpenAuthorProfile?: (author: User) => void;
 }
 
-export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequireLogin, onOpenAuthorProfile }) => {
+export const FeedSection: React.FC<FeedSectionProps> = ({
+  currentUser,
+  onRequireLogin,
+  onOpenAuthorProfile,
+}) => {
   const [postContent, setPostContent] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [feedError, setFeedError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [feedScope, setFeedScope] = useState<"all" | "mine">("all");
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
 
-  const [posts, setPosts] = useState<any[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
 
-  const token = currentUser?.token;
+  const memberId = currentUser?.id;
+  const currentUserId = currentUser?.id ?? currentUser?.userId;
+  const isAdmin = String(currentUser?.role || "").toUpperCase() === "ADMIN";
+  const canManagePost = (post: Post) =>
+    isAdmin ||
+    String(currentUserId || "") ===
+      String(post.authorId ?? post.author?.id ?? "");
 
-  const fetchPosts = async (page = 1, append = false) => {
-    if (!token) return;
-    if (append) {
-      setIsLoadingMore(true);
-    } else {
-      setIsLoading(true);
-    }
-    try {
-      const res = await fetch(apiUrl(`/api/posts?page=${page}&limit=10`), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.ok) {
-        const data = await parseJsonResponse<{ posts?: any[]; pagination?: { page?: number; totalPages?: number } }>(res);
-        setPosts((prev) => (append ? [...prev, ...(data.posts || [])] : data.posts || []));
-        setCurrentPage(data.pagination?.page || page);
-        setHasMore((data.pagination?.page || page) < (data.pagination?.totalPages || page));
+  const requestRef = useRef<AbortController | null>(null);
+  const fetchPosts = useCallback(
+    async (page = 1, append = false) => {
+      if (!memberId) return;
+      requestRef.current?.abort();
+      const controller = new AbortController();
+      requestRef.current = controller;
+      if (append) {
+        setIsLoadingMore(true);
+      } else {
+        setIsLoading(true);
       }
-    } catch (error) {
-      console.error("Failed to fetch feed posts:", error);
+      setFeedError(null);
+      try {
+        const res = await fetch(
+          apiUrl(`/api/posts?page=${page}&limit=10&scope=${feedScope}`),
+          {
+            signal: controller.signal,
+          },
+        );
+
+        const data = await parseJsonResponse<{
+          posts?: Post[];
+          pagination?: { page?: number; totalPages?: number };
+          message?: string;
+        }>(res);
+        if (controller.signal.aborted) return;
+        if (!res.ok) {
+          setFeedError(
+            data.message ||
+              "Your account must be approved before you can access the community feed.",
+          );
+          return;
+        }
+        setPosts((prev) =>
+          append ? [...prev, ...(data.posts || [])] : data.posts || [],
+        );
+        setCurrentPage(data.pagination?.page || page);
+        setHasMore(
+          (data.pagination?.page || page) <
+            (data.pagination?.totalPages || page),
+        );
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to fetch feed posts:", error);
+        setFeedError("Unable to load the community feed. Please try again.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+          setIsLoadingMore(false);
+        }
+      }
+    },
+    [memberId, feedScope],
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchPosts();
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      requestRef.current?.abort();
+    };
+  }, [fetchPosts]);
+
+  const handleEditPost = (post: Post) => {
+    setEditingPostId(post.id);
+    setEditingContent(post.content);
+  };
+
+  const handleUpdatePost = async (postId: string) => {
+    if (!memberId || !editingContent.trim()) return;
+    setIsUpdating(true);
+    try {
+      const res = await fetch(apiUrl(`/api/posts/${postId}`), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ content: editingContent.trim() }),
+      });
+      const data = await parseJsonResponse<{ post?: Post; message?: string }>(
+        res,
+      );
+      if (!res.ok) {
+        showError("Could not update post", data.message || "Please try again.");
+        return;
+      }
+      setEditingPostId(null);
+      await fetchPosts(1);
+      showSuccess(data.message || "Post updated");
+    } catch (err) {
+      console.error("Update post error:", err);
+      showError("Could not update post", "The server could not be reached.");
     } finally {
-      setIsLoading(false);
-      setIsLoadingMore(false);
+      setIsUpdating(false);
     }
   };
 
-  useEffect(() => {
-    fetchPosts();
-  }, [token]);
-
   const handleDeletePost = async (postId: string) => {
-    if (!token) return;
-    if (!(await confirmAction("Delete this post?", "This post will be permanently removed."))) return;
+    if (!memberId) return;
+    if (
+      !(await confirmAction(
+        "Delete this post?",
+        "This post will be permanently removed.",
+      ))
+    )
+      return;
     try {
       const res = await fetch(apiUrl(`/api/posts/${postId}`), {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== postId));
@@ -93,7 +199,6 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           content: postContent,
@@ -101,14 +206,21 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
         }),
       });
 
-      const data = await parseJsonResponse<{ autoApproved?: boolean; error?: string }>(res);
+      const data = await parseJsonResponse<{
+        autoApproved?: boolean;
+        error?: string;
+      }>(res);
 
       if (res.ok) {
         if (data.autoApproved) {
-          setNoticeMessage("Your post has been published directly (Verified Alumni Auto-Approved)!");
+          setNoticeMessage(
+            "Your post has been published directly (Verified Alumni Auto-Approved)!",
+          );
           fetchPosts();
         } else {
-          setNoticeMessage("Your post has been submitted and is awaiting admin review (Pending Moderation Queue).");
+          setNoticeMessage(
+            "Your post has been submitted and is awaiting admin review (Pending Moderation Queue).",
+          );
         }
         setPostContent("");
         setImageUrl("");
@@ -134,7 +246,9 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
             Alumni Member Login Required
           </h3>
           <p className="text-sm sm:text-base text-slate-300 max-w-lg mx-auto leading-relaxed mb-8">
-            To safeguard member privacy and foster an authentic verified alumni environment, viewing or posting in the Community Feed is restricted to registered alumni members.
+            To safeguard member privacy and foster an authentic verified alumni
+            environment, viewing or posting in the Community Feed is restricted
+            to registered alumni members.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <button
@@ -158,7 +272,7 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-bold text-white shadow-md">
               {currentUser?.profile?.photoUrl ? (
-                <img
+                <RemoteImage
                   src={currentUser.profile.photoUrl}
                   alt={`${currentUser.profile?.fullName || "Alumni"} avatar`}
                   className="w-full h-full object-cover"
@@ -169,12 +283,15 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
             </div>
             <div>
               <h3 className="text-sm font-semibold text-white">
-                {currentUser ? currentUser.profile?.fullName : "Join Member Feed"}
+                {currentUser
+                  ? currentUser.profile?.fullName
+                  : "Join Member Feed"}
               </h3>
               <p className="text-xs text-slate-400">
                 {currentUser?.profile?.verifiedAlumni ? (
                   <span className="text-emerald-400 font-medium inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Verified Alumni (Auto-Approve Active)
+                    <ShieldCheck className="w-3.5 h-3.5" /> Verified Alumni
+                    (Auto-Approve Active)
                   </span>
                 ) : currentUser ? (
                   "New posts will be published after admin review"
@@ -190,7 +307,9 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
             disabled={isLoading}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-white text-xs transition-all"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`}
+            />
             Refresh
           </button>
         </div>
@@ -208,7 +327,7 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
             <ImageUploader
               value={imageUrl}
               onChange={setImageUrl}
-              token={token}
+              canUpload={Boolean(memberId)}
               label="Attach Photo / Image"
             />
           </div>
@@ -238,8 +357,43 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
         </form>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h2 className="text-lg font-bold text-white">Community Feed</h2>
+          <p className="text-xs text-slate-400">
+            Browse published updates or manage your own posts.
+          </p>
+        </div>
+        <div
+          className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1"
+          role="group"
+          aria-label="Feed filter"
+        >
+          {(["all", "mine"] as const).map((scope) => (
+            <button
+              key={scope}
+              type="button"
+              onClick={() => {
+                if (scope !== feedScope) {
+                  setFeedScope(scope);
+                  setCurrentPage(1);
+                }
+              }}
+              className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${feedScope === scope ? "bg-emerald-500 text-white" : "text-slate-400 hover:text-white"}`}
+            >
+              {scope === "all" ? "All posts" : "My posts"}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Feed List */}
-      {posts.length === 0 ? (
+      {feedError ? (
+        <div className="bg-amber-950/40 border border-amber-800/60 rounded-3xl p-10 text-center text-amber-200 text-sm">
+          <Lock className="w-8 h-8 text-amber-400 mx-auto mb-3" />
+          {feedError}
+        </div>
+      ) : posts.length === 0 ? (
         isLoading ? (
           <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-12 text-center text-slate-400 text-sm">
             <LoaderCircle className="w-8 h-8 text-orange-400 mx-auto mb-3 animate-spin" />
@@ -259,82 +413,124 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
                 key={post.id}
                 className="bg-slate-900/80 border border-slate-800/90 rounded-3xl p-5 sm:p-6 shadow-lg hover:border-slate-700/80 transition-all overflow-hidden min-w-0 break-words"
               >
-              {/* Author Header */}
-              <div className="flex flex-wrap items-start justify-between gap-3 mb-4 min-w-0">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => onOpenAuthorProfile?.(post.author)}
-                    className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-bold text-white shadow-md overflow-hidden cursor-pointer hover:ring-2 hover:ring-orange-400/70 transition-all"
-                    title="View author profile"
-                  >
-              {post.author?.profile?.photoUrl ? (
-                <img
-                  src={post.author.profile.photoUrl}
-                  alt={`${post.author.profile?.fullName || "Alumni"} avatar`}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                post.author?.profile?.fullName?.charAt(0) || "U"
-              )}
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenAuthorProfile?.(post.author)}
-                        className="text-sm font-bold text-white truncate hover:text-orange-300 transition-colors text-left"
-                      >
-                        {post.author?.profile?.fullName || post.author?.email}
-                      </button>
-                      {post.author?.profile?.verifiedAlumni && (
-                        <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-800/60 font-semibold shrink-0">
-                          <ShieldCheck className="w-3 h-3" /> Verified Alumni
-                        </span>
+                {/* Author Header */}
+                <div className="flex flex-wrap items-start justify-between gap-3 mb-4 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        post.author && onOpenAuthorProfile?.(post.author)
+                      }
+                      className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-bold text-white shadow-md overflow-hidden cursor-pointer hover:ring-2 hover:ring-orange-400/70 transition-all"
+                      title="View author profile"
+                    >
+                      {post.author?.profile?.photoUrl ? (
+                        <RemoteImage
+                          src={post.author.profile.photoUrl}
+                          alt={`${post.author.profile?.fullName || "Alumni"} avatar`}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        post.author?.profile?.fullName?.charAt(0) || "U"
                       )}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            post.author && onOpenAuthorProfile?.(post.author)
+                          }
+                          className="text-sm font-bold text-white truncate hover:text-orange-300 transition-colors text-left"
+                        >
+                          {post.author?.profile?.fullName || post.author?.email}
+                        </button>
+                        {post.author?.profile?.verifiedAlumni && (
+                          <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-950 text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-800/60 font-semibold shrink-0">
+                            <ShieldCheck className="w-3 h-3" /> Verified Alumni
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 truncate">
+                        Batch {post.author?.profile?.batchYear || "N/A"} •{" "}
+                        {post.author?.profile?.occupation || "Alumni"}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-400 truncate">
-                      Batch {post.author?.profile?.batchYear || "N/A"} •{" "}
-                      {post.author?.profile?.occupation || "Alumni"}
-                    </p>
+                  </div>
+                  <div className="flex items-center gap-2.5 shrink-0 ml-auto">
+                    <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3" />{" "}
+                      {new Date(post.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                    {canManagePost(post) && (
+                      <>
+                        <button
+                          onClick={() => handleEditPost(post)}
+                          className="p-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 hover:text-white transition-all"
+                          title="Edit post"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeletePost(post.id)}
+                          className="p-1 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-400 hover:text-rose-200 hover:bg-rose-900/60 transition-all"
+                          title="Delete post"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5 shrink-0 ml-auto">
-                  <span className="text-[11px] text-slate-500 flex items-center gap-1">
-                    <Clock className="w-3 h-3" />{" "}
-                    {new Date(post.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                  {(currentUser?.role === "ADMIN" || currentUser?.id === post.author?.id) && (
-                    <button
-                      onClick={() => handleDeletePost(post.id)}
-                      className="p-1 rounded-lg bg-rose-950/40 border border-rose-800/40 text-rose-400 hover:text-rose-200 hover:bg-rose-900/60 transition-all"
-                      title="Delete Post"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
 
-              {/* Post Content */}
-              <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line mb-4 font-normal break-words [overflow-wrap:anywhere]">
-                {post.content}
-              </p>
+                {/* Post Content */}
+                {editingPostId === post.id ? (
+                  <div className="mb-4">
+                    <textarea
+                      value={editingContent}
+                      onChange={(event) =>
+                        setEditingContent(event.target.value)
+                      }
+                      className="w-full min-h-28 resize-y rounded-xl border border-emerald-500/60 bg-slate-950 p-3 text-sm leading-relaxed text-slate-100 focus:outline-none"
+                      autoFocus
+                    />
+                    <div className="mt-2 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingPostId(null)}
+                        className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleUpdatePost(post.id)}
+                        disabled={isUpdating || !editingContent.trim()}
+                        className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        {isUpdating ? "Saving..." : "Save changes"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line mb-4 font-normal break-words [overflow-wrap:anywhere]">
+                    {post.content}
+                  </p>
+                )}
 
-              {/* Post Image */}
-              {post.imageUrl && (
-                <div className="mb-4 rounded-2xl overflow-hidden border border-slate-800 max-h-96">
-                  <img
-                    src={post.imageUrl}
-                    alt="Post attachment"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-
+                {/* Post Image */}
+                {post.imageUrl && (
+                  <div className="mb-4 rounded-2xl overflow-hidden border border-slate-800 max-h-96">
+                    <RemoteImage
+                      src={post.imageUrl}
+                      alt="Post attachment"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
               </article>
             ))}
           </div>
@@ -345,7 +541,9 @@ export const FeedSection: React.FC<FeedSectionProps> = ({ currentUser, onRequire
               disabled={isLoadingMore}
               className="mx-auto mt-8 flex items-center gap-2 rounded-xl border border-orange-400/30 bg-orange-400/10 px-5 py-2.5 text-xs font-semibold text-orange-200 transition-all hover:bg-orange-400/20 disabled:cursor-wait disabled:opacity-60"
             >
-              <LoaderCircle className={`h-4 w-4 ${isLoadingMore ? "animate-spin" : ""}`} />
+              <LoaderCircle
+                className={`h-4 w-4 ${isLoadingMore ? "animate-spin" : ""}`}
+              />
               {isLoadingMore ? "Loading more..." : "Load more posts"}
             </button>
           )}
